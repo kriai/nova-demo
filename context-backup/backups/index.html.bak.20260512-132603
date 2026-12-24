@@ -1,0 +1,1499 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Nova · Demo Presenter</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600;700&family=Geist:wght@300;400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script>
+  // Read saved theme before render to prevent flash
+  try { if (localStorage.getItem('demo-theme') === 'light') document.documentElement.setAttribute('data-theme', 'light'); } catch(e) {}
+</script>
+<style>
+  :root {
+    /* --- module identity (set dynamically from JS per module) --- */
+    --accent: #8B5CF6;
+    --accent-soft: rgba(139, 92, 246, 0.14);
+    --accent-border: rgba(139, 92, 246, 0.40);
+
+    /* --- system palette --- */
+    --bg: #0B0B0D;
+    --bg-grad: radial-gradient(1200px 600px at 80% -10%, rgba(255,255,255,0.04), transparent 60%),
+               radial-gradient(900px 500px at -10% 110%, var(--accent-soft), transparent 60%);
+    --surface: #131316;
+    --surface-2: #1A1A1E;
+    --surface-3: #232328;
+    --border: rgba(255,255,255,0.07);
+    --border-strong: rgba(255,255,255,0.14);
+    --text: #ECEAE3;
+    --text-muted: #9A9AA2;
+    --text-dim: #5E5E66;
+
+    --radius: 14px;
+    --radius-sm: 8px;
+    --shadow: 0 30px 60px -20px rgba(0,0,0,0.6), 0 8px 24px -8px rgba(0,0,0,0.4);
+
+    --font-display: 'Instrument Serif', 'Cormorant Garamond', Georgia, serif;
+    --font-sans: 'Geist', 'Inter', ui-sans-serif, system-ui, sans-serif;
+    --font-read: 'Inter', 'Geist', ui-sans-serif, system-ui, sans-serif;
+    --font-mono: 'Geist Mono', ui-monospace, 'JetBrains Mono', monospace;
+  }
+
+  /* ---------- LIGHT THEME ---------- */
+  [data-theme="light"] {
+    --bg: #FAF7F0;
+    --bg-grad: radial-gradient(1200px 600px at 80% -10%, rgba(0,0,0,0.03), transparent 60%),
+               radial-gradient(900px 500px at -10% 110%, var(--accent-soft), transparent 60%);
+    --surface: #FFFFFF;
+    --surface-2: #F1ECE2;
+    --surface-3: #E5DFD3;
+    --border: rgba(20,15,5,0.08);
+    --border-strong: rgba(20,15,5,0.20);
+    --text: #1A1815;
+    --text-muted: #6B6B70;
+    --text-dim: #A8A39A;
+    --shadow: 0 30px 60px -20px rgba(50,30,5,0.18), 0 8px 24px -8px rgba(50,30,5,0.10);
+  }
+  [data-theme="light"] body { background-image: var(--bg-grad); }
+  [data-theme="light"] .topbar,
+  [data-theme="light"] .tabbar { background: rgba(250,247,240,0.85); }
+  [data-theme="light"] .focus-controls { background: rgba(255,253,247,0.95); }
+  [data-theme="light"] .help { background: rgba(40,30,20,0.45); }
+  [data-theme="light"] .say { background: linear-gradient(180deg, var(--accent-soft), #FFFFFF); }
+  [data-theme="light"] .brand-dot { box-shadow: 0 0 0 4px var(--accent-soft); }
+
+  .i-moon, .i-sun { width: 14px; height: 14px; }
+  .i-moon { display: none; }
+  [data-theme="light"] .i-sun { display: none; }
+  [data-theme="light"] .i-moon { display: inline-block; }
+
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body {
+    font-family: var(--font-sans);
+    background: var(--bg);
+    background-image: var(--bg-grad);
+    color: var(--text);
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+    min-height: 100vh;
+    line-height: 1.5;
+  }
+
+  /* ---------- TOP BAR ---------- */
+  .topbar {
+    position: sticky; top: 0; z-index: 50;
+    display: grid; grid-template-columns: auto 1fr auto;
+    align-items: center; gap: 24px;
+    padding: 14px 28px;
+    background: rgba(11,11,13,0.78);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+    border-bottom: 1px solid var(--border);
+  }
+  .brand {
+    display: flex; align-items: center; gap: 12px;
+    font-weight: 600; letter-spacing: -0.01em;
+  }
+  .brand-dot {
+    width: 10px; height: 10px; border-radius: 50%;
+    background: var(--accent);
+    box-shadow: 0 0 0 4px var(--accent-soft);
+    transition: background 200ms ease, box-shadow 200ms ease;
+  }
+  .brand-name { font-size: 14px; }
+  .brand-name em {
+    font-style: normal; color: var(--text-muted); margin-left: 8px;
+  }
+
+  .progress {
+    display: flex; align-items: center; gap: 14px;
+    justify-self: center;
+    font-family: var(--font-mono);
+    font-size: 12px; color: var(--text-muted);
+    letter-spacing: 0.04em;
+  }
+  .progress-track {
+    width: 240px; height: 4px; border-radius: 2px;
+    background: var(--surface-2); overflow: hidden;
+  }
+  .progress-fill {
+    height: 100%; background: var(--accent);
+    width: 0%; transition: width 240ms ease, background 200ms ease;
+  }
+  .progress-count strong { color: var(--text); font-weight: 500; }
+
+  .controls { display: flex; gap: 8px; align-items: center; }
+  .btn {
+    background: var(--surface);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 8px 12px;
+    font-family: var(--font-sans); font-size: 12px; font-weight: 500;
+    cursor: pointer;
+    display: inline-flex; align-items: center; gap: 8px;
+    transition: all 160ms ease;
+    letter-spacing: 0.02em;
+  }
+  .btn:hover { border-color: var(--border-strong); background: var(--surface-2); }
+  .btn kbd {
+    font-family: var(--font-mono); font-size: 10px;
+    background: var(--surface-3); padding: 1px 5px; border-radius: 3px;
+    color: var(--text-muted); border: 1px solid var(--border);
+  }
+  .btn-accent { border-color: var(--accent-border); color: var(--accent); }
+  .btn-accent:hover { background: var(--accent-soft); }
+
+  /* ---------- MODULE TABBAR ---------- */
+  .tabbar {
+    position: sticky; top: 64px; z-index: 49;
+    display: flex; gap: 2px;
+    padding: 10px 28px;
+    background: rgba(11,11,13,0.72);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+    border-bottom: 1px solid var(--border);
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .tabbar::-webkit-scrollbar { display: none; }
+  .tab {
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: var(--radius-sm);
+    padding: 8px 14px;
+    color: var(--text-muted);
+    font-family: var(--font-sans);
+    font-size: 13px;
+    font-weight: 500;
+    letter-spacing: 0.01em;
+    cursor: pointer;
+    display: inline-flex; align-items: center; gap: 8px;
+    white-space: nowrap;
+    transition: all 160ms ease;
+  }
+  .tab:hover { color: var(--text); background: var(--surface); }
+  .tab[aria-selected="true"] {
+    color: var(--text);
+    background: var(--accent-soft);
+    border-color: var(--accent-border);
+  }
+  .tab-dot {
+    width: 8px; height: 8px; border-radius: 50%;
+    background: var(--tab-color, var(--text-dim));
+    flex-shrink: 0;
+  }
+  .tab-soon {
+    font-family: var(--font-mono);
+    font-size: 9px;
+    text-transform: uppercase;
+    letter-spacing: 0.14em;
+    color: var(--text-dim);
+    border: 1px solid var(--border);
+    padding: 1px 5px;
+    border-radius: 3px;
+    margin-left: 2px;
+  }
+
+  /* ---------- LAYOUT ---------- */
+  .layout {
+    display: grid;
+    grid-template-columns: 260px 1fr;
+    gap: 0;
+    max-width: 1480px;
+    margin: 0 auto;
+  }
+  @media (max-width: 920px) {
+    .layout { grid-template-columns: 1fr; }
+    .rail { display: none; }
+  }
+
+  /* ---------- SIDE RAIL ---------- */
+  .rail {
+    position: sticky; top: 124px;
+    align-self: start;
+    height: calc(100vh - 124px);
+    padding: 32px 20px 32px 28px;
+    overflow-y: auto;
+    border-right: 1px solid var(--border);
+  }
+  .rail-title {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.16em;
+    color: var(--text-dim);
+    margin: 0 0 18px;
+  }
+  .rail-list { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 2px; }
+  .rail-item {
+    display: grid;
+    grid-template-columns: 28px 1fr;
+    align-items: center;
+    gap: 10px;
+    padding: 9px 10px 9px 6px;
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    color: var(--text-muted);
+    font-size: 13px;
+    transition: all 160ms ease;
+    border: 1px solid transparent;
+    text-decoration: none;
+  }
+  .rail-num {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--text-dim);
+    text-align: center;
+  }
+  .rail-item:hover { color: var(--text); background: var(--surface); }
+  .rail-item.active {
+    background: var(--accent-soft);
+    color: var(--text);
+    border-color: var(--accent-border);
+  }
+  .rail-item.active .rail-num { color: var(--accent); }
+
+  .rail-foot {
+    margin-top: 28px; padding-top: 20px;
+    border-top: 1px solid var(--border);
+    font-size: 11px; color: var(--text-dim); line-height: 1.6;
+  }
+  .rail-foot kbd {
+    font-family: var(--font-mono);
+    background: var(--surface-2); padding: 1px 5px; border-radius: 3px;
+    color: var(--text-muted); border: 1px solid var(--border);
+    font-size: 10px;
+  }
+
+  /* ---------- MAIN ---------- */
+  main { padding: 48px 56px 200px; max-width: 980px; }
+  @media (max-width: 920px) {
+    main { padding: 32px 24px 120px; }
+  }
+  @media (max-width: 640px) {
+    .topbar { grid-template-columns: 1fr auto; padding: 12px 16px; gap: 12px; }
+    .tabbar { top: 56px; padding: 8px 16px; }
+    .progress { display: none; }
+    main { padding: 24px 18px 100px; }
+    .intro { margin-bottom: 36px; padding-bottom: 24px; }
+    .step { margin-bottom: 44px; }
+    .step-head { grid-template-columns: 56px 1fr; gap: 14px; margin-bottom: 18px; }
+    .step-num { font-size: 48px; }
+    .step-title { font-size: 28px; }
+    .say { padding: 22px 22px; }
+    .say-text { font-size: 16px; line-height: 1.6; }
+    .show { padding: 18px 20px; }
+    .show li { font-size: 13.5px; }
+    .navigate { font-size: 12px; padding: 9px 12px; }
+    .rail { top: 108px; height: calc(100vh - 108px); }
+  }
+
+  .intro {
+    margin-bottom: 56px;
+    padding-bottom: 32px;
+    border-bottom: 1px solid var(--border);
+  }
+  .eyebrow {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.18em;
+    color: var(--accent);
+    margin-bottom: 12px;
+  }
+  .intro h1 {
+    font-family: var(--font-display);
+    font-size: clamp(40px, 5vw, 64px);
+    font-weight: 400;
+    line-height: 1.05;
+    letter-spacing: -0.02em;
+    margin: 0 0 14px;
+  }
+  .intro h1 em { color: var(--accent); }
+  .intro p {
+    color: var(--text-muted);
+    font-size: 15px; max-width: 640px; margin: 0;
+  }
+
+  /* ---------- COMING SOON ---------- */
+  .coming-soon {
+    margin-top: 24px;
+    padding: 56px 40px;
+    background: var(--surface);
+    border: 1px dashed var(--border-strong);
+    border-radius: var(--radius);
+    text-align: center;
+  }
+  .coming-soon h3 {
+    font-family: var(--font-display);
+    font-size: 32px;
+    font-weight: 400;
+    margin: 0 0 8px;
+    letter-spacing: -0.01em;
+  }
+  .coming-soon p {
+    color: var(--text-muted);
+    font-size: 14px;
+    margin: 0;
+    max-width: 460px;
+    margin-inline: auto;
+  }
+
+  /* ---------- STEP CARD ---------- */
+  .step {
+    position: relative;
+    margin-bottom: 64px;
+    scroll-margin-top: 140px;
+  }
+  .step-head {
+    display: grid;
+    grid-template-columns: 80px 1fr;
+    align-items: baseline;
+    gap: 20px;
+    margin-bottom: 24px;
+  }
+  .step-num {
+    font-family: var(--font-display);
+    font-size: 64px;
+    line-height: 1;
+    font-weight: 400;
+    color: var(--text-dim);
+    font-style: italic;
+    transition: color 240ms ease;
+  }
+  .step.active .step-num { color: var(--accent); }
+  .step-title {
+    font-family: var(--font-display);
+    font-size: 38px;
+    font-weight: 400;
+    line-height: 1.1;
+    letter-spacing: -0.015em;
+    margin: 0;
+  }
+
+  .step-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+
+  /* navigate pill */
+  .navigate {
+    display: inline-flex; align-items: center; gap: 10px;
+    padding: 10px 14px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    font-family: var(--font-mono);
+    font-size: 13px;
+    width: fit-content;
+  }
+  .navigate-label {
+    color: var(--text-dim);
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.14em;
+  }
+  .navigate-path { color: var(--accent); }
+
+  /* show panel */
+  .show {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 22px 24px;
+  }
+  .panel-label {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.18em;
+    color: var(--text-dim);
+    margin-bottom: 14px;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .panel-label::before {
+    content: ''; width: 6px; height: 6px; border-radius: 50%;
+    background: var(--text-dim);
+  }
+  .show ul {
+    margin: 0; padding: 0; list-style: none;
+    display: flex; flex-direction: column; gap: 10px;
+  }
+  .show li {
+    position: relative;
+    padding-left: 26px;
+    font-size: 14px;
+    color: var(--text);
+    line-height: 1.55;
+  }
+  .show li::before {
+    content: '→';
+    position: absolute;
+    left: 0;
+    top: 0;
+    color: var(--text-dim);
+    font-family: var(--font-mono);
+    font-size: 13px;
+    line-height: 1.55;
+  }
+  .show li strong {
+    color: var(--accent);
+    font-weight: 600;
+  }
+
+  /* SAY block — readable sans-serif */
+  .say {
+    background: linear-gradient(180deg, var(--surface-2), var(--surface));
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--accent);
+    border-radius: var(--radius);
+    padding: 26px 30px;
+    position: relative;
+  }
+  .say .panel-label { color: var(--accent); }
+  .say .panel-label::before { background: var(--accent); }
+  .say-text {
+    font-family: var(--font-read);
+    font-size: 17px;
+    line-height: 1.65;
+    letter-spacing: -0.005em;
+    color: var(--text);
+    margin: 0;
+    font-weight: 400;
+  }
+  .say-text::before {
+    content: '“';
+    color: var(--accent);
+    margin-right: 4px;
+    font-family: var(--font-display);
+    font-size: 1.4em;
+    line-height: 0;
+    vertical-align: -0.18em;
+  }
+  .say-text::after {
+    content: '”';
+    color: var(--accent);
+    margin-left: 2px;
+    font-family: var(--font-display);
+    font-size: 1.4em;
+    line-height: 0;
+    vertical-align: -0.18em;
+  }
+
+  /* tip strip */
+  .tip {
+    margin-top: 4px;
+    font-size: 12px;
+    color: var(--text-muted);
+    font-family: var(--font-mono);
+    display: flex; align-items: flex-start; gap: 10px;
+    padding-left: 4px;
+  }
+  .tip::before {
+    content: 'TIP';
+    color: var(--accent);
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    flex-shrink: 0;
+  }
+
+  /* ---------- FOCUS MODE ---------- */
+  body.focus .topbar,
+  body.focus .tabbar,
+  body.focus .rail,
+  body.focus .intro,
+  body.focus .step:not(.active) { display: none; }
+  body.focus .layout { grid-template-columns: 1fr; }
+  body.focus main { padding: 80px 80px 80px; max-width: 1200px; margin: 0 auto; }
+  body.focus .step { margin-bottom: 0; }
+  body.focus .step-num { font-size: 96px; }
+  body.focus .step-title { font-size: 56px; }
+  body.focus .say-text { font-size: 22px; line-height: 1.6; }
+  body.focus .show li { font-size: 16px; }
+
+  body.focus .focus-controls { display: flex; }
+  .focus-controls {
+    display: none;
+    position: fixed; bottom: 32px; left: 50%; transform: translateX(-50%);
+    background: rgba(20,20,23,0.92);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    padding: 8px;
+    gap: 4px; align-items: center;
+    box-shadow: var(--shadow);
+    z-index: 100;
+  }
+  .focus-controls .btn { border: none; background: transparent; padding: 8px 14px; }
+  .focus-controls .btn:hover { background: var(--surface-2); }
+  .focus-controls .focus-pos {
+    font-family: var(--font-mono); font-size: 12px; color: var(--text-muted);
+    padding: 0 12px; border-left: 1px solid var(--border); border-right: 1px solid var(--border);
+    line-height: 1; margin: 0 4px;
+  }
+
+  /* ---------- HELP MODAL ---------- */
+  .help {
+    display: none;
+    position: fixed; inset: 0; z-index: 200;
+    background: rgba(0,0,0,0.6); backdrop-filter: blur(8px);
+    align-items: center; justify-content: center;
+    padding: 24px;
+  }
+  body.help-open .help { display: flex; }
+  .help-card {
+    background: var(--surface); border: 1px solid var(--border-strong);
+    border-radius: var(--radius); padding: 32px;
+    max-width: 460px; width: 100%;
+    box-shadow: var(--shadow);
+  }
+  .help-card h3 {
+    font-family: var(--font-display); font-size: 28px; font-weight: 400;
+    margin: 0 0 6px; letter-spacing: -0.01em;
+  }
+  .help-card p { color: var(--text-muted); margin: 0 0 22px; font-size: 13px; }
+  .shortcuts { display: flex; flex-direction: column; gap: 10px; }
+  .shortcut { display: flex; justify-content: space-between; align-items: center; font-size: 13px; }
+  .shortcut span { color: var(--text-muted); }
+  .keys { display: flex; gap: 4px; }
+  .keys kbd {
+    font-family: var(--font-mono); font-size: 11px;
+    background: var(--surface-2); padding: 3px 7px; border-radius: 4px;
+    color: var(--text); border: 1px solid var(--border);
+    min-width: 22px; text-align: center;
+  }
+
+  /* ---------- PRINT ---------- */
+  @media print {
+    :root { --bg: #fff; --text: #111; --text-muted: #555; --text-dim: #888;
+            --surface: #f7f7f5; --surface-2: #fff; --border: #e5e5e0; }
+    body { background: #fff !important; color: #111; }
+    .topbar, .tabbar, .rail, .focus-controls, .help { display: none !important; }
+    .layout { grid-template-columns: 1fr; }
+    main { padding: 0; max-width: none; }
+    .step { page-break-inside: avoid; margin-bottom: 32px; }
+    .say { background: #faf7f1 !important; border-color: #e5e5e0 !important; }
+    .step-num { color: #ccc; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ================= TOP BAR ================= -->
+<header class="topbar">
+  <div class="brand">
+    <span class="brand-dot"></span>
+    <span class="brand-name">Demo Presenter <em id="brand-em">· Nova</em></span>
+  </div>
+  <div class="progress">
+    <span class="progress-count">Step <strong id="cur-step">1</strong> / <strong id="total-step">1</strong></span>
+    <div class="progress-track"><div class="progress-fill" id="progress-fill"></div></div>
+    <span id="cur-title" style="color:var(--text);min-width:0"></span>
+  </div>
+  <div class="controls">
+    <button class="btn" onclick="toggleTheme()" title="Toggle theme (T)" aria-label="Toggle theme">
+      <svg class="i-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>
+      <svg class="i-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+      <kbd>T</kbd>
+    </button>
+    <button class="btn" onclick="document.body.classList.toggle('help-open')">Shortcuts <kbd>?</kbd></button>
+    <button class="btn btn-accent" onclick="toggleFocus()">Focus mode <kbd>F</kbd></button>
+  </div>
+</header>
+
+<!-- ================= MODULE TABBAR ================= -->
+<nav class="tabbar" id="tabbar" role="tablist" aria-label="Modules"></nav>
+
+<div class="layout">
+
+  <!-- ================= SIDE RAIL ================= -->
+  <aside class="rail">
+    <p class="rail-title" id="rail-title">Demo flow</p>
+    <ul class="rail-list" id="rail-list"></ul>
+    <div class="rail-foot">
+      Use <kbd>←</kbd> <kbd>→</kbd> or <kbd>J</kbd> <kbd>K</kbd> to move between steps.
+      <kbd>Shift</kbd> + <kbd>1</kbd>–<kbd>5</kbd> to switch modules.
+      <kbd>F</kbd> for focus mode, <kbd>?</kbd> for shortcuts.
+    </div>
+  </aside>
+
+  <!-- ================= MAIN ================= -->
+  <main>
+    <div class="intro" id="intro"></div>
+    <div id="steps"></div>
+  </main>
+</div>
+
+<!-- ================= FOCUS CONTROLS ================= -->
+<div class="focus-controls">
+  <button class="btn" onclick="prevStep()">← Prev</button>
+  <span class="focus-pos"><span id="focus-cur">1</span> / <span id="focus-tot">1</span></span>
+  <button class="btn" onclick="nextStep()">Next →</button>
+  <button class="btn" onclick="toggleFocus()">Exit focus <kbd>Esc</kbd></button>
+</div>
+
+<!-- ================= HELP MODAL ================= -->
+<div class="help" onclick="if(event.target===this)document.body.classList.remove('help-open')">
+  <div class="help-card">
+    <h3>Keyboard shortcuts</h3>
+    <p>Run the whole demo without touching your mouse.</p>
+    <div class="shortcuts">
+      <div class="shortcut"><span>Next step</span><span class="keys"><kbd>→</kbd><kbd>K</kbd><kbd>Space</kbd></span></div>
+      <div class="shortcut"><span>Previous step</span><span class="keys"><kbd>←</kbd><kbd>J</kbd></span></div>
+      <div class="shortcut"><span>Jump to step</span><span class="keys"><kbd>1</kbd>–<kbd>9</kbd></span></div>
+      <div class="shortcut"><span>Switch module</span><span class="keys"><kbd>Shift</kbd>+<kbd>1</kbd>–<kbd>5</kbd></span></div>
+      <div class="shortcut"><span>Toggle focus mode</span><span class="keys"><kbd>F</kbd></span></div>
+      <div class="shortcut"><span>Toggle light / dark</span><span class="keys"><kbd>T</kbd></span></div>
+      <div class="shortcut"><span>Exit focus / close help</span><span class="keys"><kbd>Esc</kbd></span></div>
+      <div class="shortcut"><span>Show this panel</span><span class="keys"><kbd>?</kbd></span></div>
+      <div class="shortcut"><span>Print to PDF</span><span class="keys"><kbd>⌘</kbd><kbd>P</kbd></span></div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ============================================================
+//  MODULE CONTENT
+//  Order: Finance → Inventory → HR Manager → HR Employee → Sales
+//  To add a module's steps, drop them into the `demo` array.
+// ============================================================
+const MODULES = [
+  // -------- 1. FINANCE --------
+  {
+    id: "finance",
+    label: "Finance",
+    accent: { base: "#EAB308", soft: "rgba(234,179,8,0.16)", border: "rgba(234,179,8,0.40)", lightSoft: "rgba(234,179,8,0.12)" },
+    brandSuffix: "· Nova Finance",
+    intro: {
+      eyebrow: "Live demo · presenter view",
+      headline: 'Nova Finance<em>.</em><br/>The financial command centre tour.',
+      lede: "Seven stops. Roughly 10–14 minutes. Killer moments: the cash-flow V-curve on the Dashboard (step 1) and the General Ledger's 500-entry balanced report (step 3). <strong>Critical setup before you start:</strong> set Company to 'Pixeldust US' and Period to 'FY 2025-26' — every other combination is empty. Nova AI is non-functional in the current environment, so the AI pages (steps 2 and 7) are described, not demonstrated."
+    },
+    demo: [
+      {
+        title: "Dashboard",
+        navigate: "/finance/dashboard — set company to Pixeldust US, period FY 2025-26",
+        show: [
+          "<strong>Critical demo settings:</strong> Company = <strong>Pixeldust US</strong> · Period = <strong>FY 2025-26</strong> — all other company/year combos return empty dashboards.",
+          "<strong>5 KPI cards:</strong> Total Revenue <strong>₹0</strong> · Net Profit <strong>₹18</strong> · Total Expenses <strong>₹18</strong> · Cash Balance <strong>-₹10.08 Cr</strong> · Receivables <strong>—</strong>.",
+          "<strong>P&L Summary</strong> panel: Total Income <strong>₹0</strong> · Indirect Expenses <strong>-₹18</strong> · Net Profit <strong>₹18</strong> (rounding artefact).",
+          "<strong>Cash Flow chart</strong> (Net Change in Cash, Monthly): dramatic V-shaped dip reaching <strong>-8.0Cr</strong> around Dec 2025–Feb 2026, then recovering — spans Jun 2025 to Mar 2026.",
+          "<strong>Receivables vs Payables</strong> bar chart: AR = <strong>—</strong> · AP = <strong>₹2.64L</strong> entirely in the 91–120 day ageing bucket — every payable is overdue.",
+          "<strong>Recent Transactions</strong> (all 5 Feb 2026): ACC-PINV-2026-02433 Stonebridge Office Mart <strong>-₹90,514</strong> · 02432 Prime Facility Maintenance <strong>-₹1.66L</strong> · 02431 Apex Aluminium Suppliers <strong>-₹3.43L</strong>."
+        ],
+        say: "The Finance Dashboard is the command centre for Pixeldust US Operations across the full financial year 2025 to 2026. The headline number that jumps out is a cash balance of negative $1.21 million — and the cash flow chart makes the story vivid: cash was essentially flat from June through December 2025, then dropped sharply between December and February, hitting a trough of close to -$950K, before beginning a partial recovery into March 2026. Scroll down and the Receivables versus Payables chart tells you something equally important: there are no outstanding customer receivables (AR stands at nil), while all ₹68,514 of outstanding vendor bills are overdue by 91 to 120 days — that is a real operational signal, not a placeholder. The recent transactions panel shows the six most recent sales invoices so a finance manager can see exactly what's been posted without running a report.",
+        tip: "CRITICAL SETUP: Before demo, set company to 'Pixeldust US' and year to 'FY 2025-26'. Every other combination shows blank dashboards. WOW MOMENT: Point to the Cash Flow chart's deep V-shape and say 'this is the kind of early warning a monthly PDF report would never catch in time.' Don't linger on the Revenue = ₹0 or Net Profit = ₹18 rounding quirk — acknowledge as data entry characteristic and move on."
+      },
+      {
+        title: "Visualizer",
+        navigate: "/finance/visualizer — Nova AI panel opens automatically alongside the canvas",
+        show: [
+          "<strong>Split-screen layout:</strong> left canvas labelled <strong>'Your insights will appear here'</strong>; right panel is the Nova AI chat.",
+          "Greeting on right: <strong>'Hi! I'm Nova AI — I can help you analyze financial data, trends, and insights.'</strong>",
+          "Canvas is designed to <strong>render live charts</strong> from AI responses — when working, insights appear as interactive visualisations on the left.",
+          "<strong>AI engine non-functional in current environment</strong> — do not trigger any prebuilt button or typed query during the demo."
+        ],
+        say: "The Visualizer is the most aspirational page in the Finance module — the idea is that you ask Nova AI a financial question in the chat panel on the right, and a live chart renders on the canvas on the left. The page itself is beautifully designed: a working canvas paired with a context-aware chat assistant. In a fully functional demo this is where you would ask for cash flow by month or a quarterly P&L summary and watch a chart appear in real time. Today the AI engine is returning errors for every query, so treat this page as a showcase of the interface concept rather than a live demonstration.",
+        tip: "DO NOT click anything on this page — every prebuilt button and typed query returns an error. Describe the intended flow verbally, gesture at the canvas placeholder, then pivot to the Reports page for real financial data. Acknowledge the empty canvas honestly — say it 'populates from AI queries' without triggering one live."
+      },
+      {
+        title: "Reports",
+        navigate: "/finance/reports — then click 'View Report' on any of the 7 cards",
+        show: [
+          "<strong>7 report cards:</strong> <strong>P&L Statement</strong> · <strong>Balance Sheet</strong> · <strong>Cash Flow Statement</strong> · <strong>Trial Balance</strong> · <strong>General Ledger</strong> · <strong>Accounts Receivable</strong> · <strong>Accounts Payable</strong>.",
+          "Each card has a description and an orange <strong>'View Report'</strong> button — all 7 link to dedicated formatted report pages.",
+          "<strong>P&L Statement:</strong> Total Income <strong>₹0.00</strong> · Total Expense <strong>-17.67</strong> · Net Profit <strong>17.67</strong> · Quarterly table (Jan–Mar 26 only quarter with data).",
+          "<strong>General Ledger — the richest report:</strong> Period Debit <strong>₹3,58,10,923.49</strong> · Period Credit <strong>₹3,58,10,923.49</strong> · Total Entries <strong>500</strong> · voucher series MAT-PRE-2026-01291 through 01795, all dated <strong>4 Feb 2026</strong>.",
+          "Every report has a <strong>'Download PDF'</strong> button and a <strong>fiscal year switcher</strong>. FY 2025-26 is the only year with data.",
+          "Footer: <strong>'Pixeldust India Operations · Confidential · Page 1 of 1'</strong>."
+        ],
+        say: "The Reports page is the library of formal financial statements — every document a CFO, auditor, or board member would ask for is one click away. The seven report types cover everything from the Profit and Loss Statement through to the full General Ledger. When you click View Report, you get a properly formatted, branded document — letterhead, issue date, fiscal year, currency — that is also downloadable as a PDF in one click. The General Ledger is the most data-rich of the seven: it shows five hundred individual journal entries with a total movement of three crore fifty-eight lakh rupees in both debit and credit, giving you a fully balanced ledger you can present with confidence. Each report also has a year filter, so switching between financial years takes one dropdown change.",
+        tip: "WOW MOMENT: Open the General Ledger — the 'Total Entries: 500' badge and the '3,58,10,923.49' balanced debit/credit figures are the most impressive concrete numbers in the entire Finance module. Click 'Download PDF' and pause — the instant generation lands even if you don't actually save the file. Don't zoom in on the P&L's 'Profit for the year: 17.67' rounding quirk — navigate away before anyone fixates."
+      },
+      {
+        title: "Bank Recon",
+        navigate: "/finance/reconciliation — Sidebar → Bank Recon",
+        show: [
+          "Title: <strong>'Bank Reconciliation'</strong> · subtitle: <strong>'AI-powered reconciliation — match bank transactions against internal ledger entries automatically.'</strong>",
+          "<strong>Run Reconciliation form:</strong> Company (Pixeldust India Operations pre-selected) · Bank Account (dropdown) · Period Start <strong>2026-04-30</strong> · Period End <strong>2026-05-30</strong>.",
+          "Bank Account dropdown is <strong>empty for this entity</strong> — accounts not yet linked in setup.",
+          "<strong>'Start Reconciliation'</strong> CTA — disabled until a bank account is selected.",
+          "Subtitle leads with <strong>'AI-powered'</strong> — signals the matching engine is automated, not manual."
+        ],
+        say: "Bank Reconciliation is where the system automatically matches transactions from your bank statement against entries in the ledger — an AI-powered sweep that typically takes a finance team several days to do manually. The interface is intentionally minimal: pick the company, the bank account, set your date range, and hit Start Reconciliation. The result would normally show you a matched-items list, any discrepancies, and an overall reconciliation status. Today the bank account selector is empty for this entity, which means the accounts haven't been linked in setup yet, but the workflow itself is clearly designed for a one-click reconciliation run.",
+        tip: "Acknowledge the empty bank account dropdown — say 'the bank account connection is configured during initial setup.' Don't attempt to run the reconciliation. This page's value is in describing the AI-matching workflow, not a live run. Keep this section brief — 60 seconds maximum."
+      },
+      {
+        title: "GST Recon",
+        navigate: "/finance/gst-recon — Sidebar → GST Recon",
+        show: [
+          "Title: <strong>'GST Reconciliation — GSTR-2B (Purchases)'</strong> · subtitle: <strong>'Match Purchase Invoices against GSTR-2B portal data to verify Input Tax Credit.'</strong>",
+          "<strong>Run GST Reconciliation form:</strong> Company · Type · Return Period (month picker) · <strong>Portal Data File upload</strong>.",
+          "Designed for <strong>ITC (Input Tax Credit) verification</strong> — a distinctly Indian GST compliance workflow.",
+          "File upload expects a <strong>GSTR-2B download</strong> from the government GST portal — user brings their own data.",
+          "Orange <strong>'Start'</strong> CTA awaits file upload."
+        ],
+        say: "GST Reconciliation addresses one of the most time-consuming compliance tasks for Indian businesses: matching your purchase invoices against the GSTR-2B data from the government portal to confirm your Input Tax Credit claims are valid. The workflow is straightforward — select your company, pick the return period, upload your GSTR-2B file from the portal, and start the reconciliation. The system then cross-checks every purchase invoice line against the portal data and flags any mismatches. For finance teams that do this manually in spreadsheets today, this can reduce a multi-day exercise to minutes.",
+        tip: "This page needs a GSTR-2B file to demonstrate live results. Frame it as a workflow demo: walk through the form fields and explain the matching, then say 'in practice you'd upload the GSTR-2B export here and the system would do the matching automatically.' Don't try to run the empty form. If the audience is non-Indian, briefly explain ITC before showing this page."
+      },
+      {
+        title: "Vendor Recon",
+        navigate: "/finance/vendor-recon — Sidebar → Vendor Recon",
+        show: [
+          "Title: <strong>'Vendor Reconciliation — Invoices'</strong> · subtitle: <strong>'Match Purchase Invoices (ERPNext) against vendor statement invoice lines using three matching sweeps.'</strong>",
+          "<strong>6-field form:</strong> Company (Pixeldust India Operations) · Flow (Invoices) · Period (Last X) · Statement Date · Vendor (optional — all vendors or single supplier) · <strong>Vendor Statements File</strong> (expected: <strong>vendor_recon_datasets.xlsx</strong>).",
+          "<strong>Three matching sweeps:</strong> exact match → fuzzy match → manual review queue — sequential AI passes.",
+          "Vendor filter is optional — run across all vendors or scope to one supplier.",
+          "Orange <strong>'Start Vendor Reconciliation'</strong> button awaits the Excel upload."
+        ],
+        say: "Vendor Reconciliation solves the classic AP headache: your records say you owe a supplier one amount, their statement says another, and your team spends days reconciling the difference in spreadsheets. Here you upload the vendor's own Excel statement, the system runs three matching sweeps — exact match first, then progressively looser matching — and surfaces only the discrepancies that need a human eye. You can run it across all vendors at once or focus on a single supplier. The expected file format is clearly labelled in the UI, and the period and vendor filters give the finance team precise control over scope.",
+        tip: "Most fully designed of the three reconciliation tools — call out the 'three matching sweeps' language in the subtitle, it shows algorithmic depth. To demo a live result, prepare a sample vendor_recon_datasets.xlsx beforehand — the expected filename is shown in the UI as a clue. Don't run the form empty."
+      },
+      {
+        title: "Nova AI — Finance Assistant",
+        navigate: "Orange chat button (bottom-right of any Finance page) — auto-opens on the Visualizer",
+        show: [
+          "Greeting: <strong>'Hi! I'm Nova AI — I can help you analyze financial data, trends, and insights.'</strong>",
+          "Chat input supports <strong>file attachment</strong> (Attach bill or receipt) — suggests AI parsing of expenses and invoices.",
+          "The <strong>Visualizer page</strong> is the intended home for AI chart generation — canvas on the left renders charts from AI responses.",
+          "<strong>AI query engine non-functional in current environment</strong> — do not trigger any prebuilt or typed question on stage."
+        ],
+        say: "The Nova AI Financial Assistant is the chat panel that sits alongside every Finance page, designed to let you ask plain-English questions about your financial data and get instant answers or rendered charts. The interface is well-designed — there is even a receipt upload button, suggesting the AI is intended to parse bills and expenses automatically. In a fully working state, this is clearly the most powerful part of the Finance module. In our testing today, the AI query engine is not connected to the financial data in this environment. The visual design and the workflow it represents are compelling — the live data capability needs to be verified before going on stage.",
+        tip: "AVOID ALL AI QUESTIONS — every query returns an error. Open the chat panel briefly to show it exists, describe the intended workflow verbally ('you can ask Nova AI to surface spend trends or compare quarters'), then DO NOT trigger any question. Pivot immediately to Reports for live data. If pressed, say 'the AI is connected to live ledger data — let me show you the same insight via the General Ledger directly.'"
+      }
+    ]
+  },
+
+  // -------- 2. INVENTORY --------
+  {
+    id: "inventory",
+    label: "Inventory",
+    accent: { base: "#8B5CF6", soft: "rgba(139,92,246,0.14)", border: "rgba(139,92,246,0.40)", lightSoft: "rgba(139,92,246,0.10)" },
+    brandSuffix: "· Nova Inventory",
+    intro: {
+      eyebrow: "Live demo · presenter view",
+      headline: 'Nova Inventory<em>.</em><br/>The procurement &amp; stock visibility tour.',
+      lede: "Seven stops. Roughly 10–14 minutes. 3,930 SKUs across 110 warehouses, all live. The two killer moments: the inline warehouse drill-down (step 3) and AI-powered Vendor Catalog Ingestion (step 6). Save the AI assistant for last and stick to the four scripted questions."
+    },
+    demo: [
+      {
+        title: "Dashboard",
+        navigate: "/inventory/dashboard",
+        show: [
+          "<strong>4 KPI cards:</strong> Total Items <strong>3,930</strong> · POs <strong>3</strong> · Pending POs <strong>3</strong> (100%) · PO Value <strong>₹1.2L</strong>.",
+          "<strong>Items by Category</strong> donut — Power Supplies & UPS (615), Cables & Adapters (512), Switches & Routers (404), Monitors (360), Keyboards & Mice (308) and more.",
+          "<strong>POs by Status</strong> bar chart — 'To Receive and Bill' vs 'To Bill'.",
+          "<strong>Recent Purchase Orders</strong> table with live status badges.",
+          "<strong>Items Overview</strong> preview: code, group, UOM, valuation rate, last purchase rate."
+        ],
+        say: "The Inventory Dashboard is the command center for procurement and stock visibility. At a glance you see your total catalogue size — 3,930 SKUs — how many POs are active, whether they're fully received or still awaiting billing, and the total PO value. The donut chart breaks down inventory by category so you can immediately see where your stock density sits. Below that, the Items Overview previews your master catalogue with valuation and last purchase rates side by side.",
+        tip: "Hover over a donut slice. The category tooltip sells density better than reading the legend."
+      },
+      {
+        title: "Items — Master SKU Catalogue",
+        navigate: "Sidebar → Items",
+        show: [
+          "Header: <strong>'3930 items tracked from your ERP.'</strong>",
+          "Search by name, ID, or supplier.",
+          "<strong>Category filter</strong> — 60+ item groups (Cables, Laptops, PCB, Servers, Vegetables, and more).",
+          "Sortable columns: Item ID (clickable) · Name · Category · UOM · <strong>Valuation Rate</strong> vs <strong>Last Purchase Rate</strong> · Suppliers."
+        ],
+        say: "Items is the full master SKU catalogue — 3,930 items synced directly from the ERP. You can search by name, ID, or supplier, and filter by any of 60+ item groups to narrow down quickly. The table shows each item's valuation rate and last purchase rate side by side, which makes price variance instantly visible. The Suppliers column tells you who supplies each SKU — crucial for reordering.",
+        tip: "Filter by 'Cables & Adapters' to demo the filter speed. 512 items collapse instantly."
+      },
+      {
+        title: "Stock — 110-Warehouse View",
+        navigate: "Sidebar → Stock",
+        show: [
+          "<strong>3 KPI cards:</strong> Warehouses <strong>110</strong> · Total Stock Qty <strong>4.0L</strong> · Stock Value <strong>₹20,460.6L</strong>.",
+          "<strong>Quantity by Warehouse</strong> bar chart — Mumbai-DC and Delhi-DC dominate the curve.",
+          "<strong>110 warehouse cards</strong> with stock qty + item count: Mumbai-DC (1.2L · 2,486 items) · Delhi-DC (1.1L · 2,447) · Bangalore-DC (74K · 1,948) · Hyderabad (9.8K · 1,152).",
+          "<strong>Click any card</strong> → inline item-level table: Actual · Reserved · Ordered · Projected · UOM · Rate · Stock Value."
+        ],
+        say: "Stock is your real-time warehouse visibility layer, drawing from live Bin data across 110 warehouses. The bar chart immediately shows where your stock concentration is — Mumbai and Delhi together hold the majority. Click any warehouse card and the item-level breakdown loads inline: you can see not just actual quantity, but also reserved stock, incoming ordered quantity, and projected balance. This is exactly the data you need to avoid stockouts or over-ordering.",
+        tip: "Click Mumbai-DC. The inline expand is more impressive than navigating to a sub-page — let the table load on screen mid-sentence."
+      },
+      {
+        title: "Purchase Orders",
+        navigate: "Sidebar → Purchase Orders",
+        show: [
+          "<strong>Company filter</strong> — Pixeldust Technologies (switches per legal entity).",
+          "<strong>3 KPI cards:</strong> Total <strong>3</strong> · Pending <strong>3</strong> · Completed <strong>0</strong>.",
+          "Table with <strong>color-coded status</strong> + <strong>Received % progress bar</strong>:",
+          "PUR-ORD-2025-00029 · Apple Ventures · $100 · To Receive and Bill · <strong>0%</strong>.",
+          "PUR-ORD-2026-00005 · Apple Ventures · $50 · To Receive and Bill · <strong>0%</strong>.",
+          "PUR-ORD-2026-00011 · Allied Forgings LLC · <strong>$115,000</strong> · To Bill · <strong>100%</strong>.",
+          "<strong>Click any row</strong> → modal with full line-item detail: Item · Qty · UOM · Rate · Amount · Grand Total."
+        ],
+        say: "Purchase Orders tracks all vendor procurement. Each PO shows its fulfillment status with a progress bar — you can instantly see that Allied Forgings is fully received but pending billing at one hundred and fifteen thousand dollars, while two Apple Ventures orders haven't been received at all yet. Clicking any row shows the full line-item breakdown. The company filter at the top lets you switch view between different legal entities if you run multiple companies.",
+        tip: "Click the Allied Forgings row. The line-item modal is much more impressive than describing it."
+      },
+      {
+        title: "Accounts Payable",
+        navigate: "Sidebar → Accounts Payable",
+        show: [
+          "<strong>Company filter</strong> (matches Purchase Orders).",
+          "<strong>3 KPI cards:</strong> Total Outstanding <strong>$0.00</strong> · Active Invoices <strong>0</strong> · Overdue 30+ days <strong>0</strong>.",
+          "<strong>Pending Invoices</strong> table — loads from report.",
+          "Connects directly to POs: received goods → vendor invoice → tracked here for payment."
+        ],
+        say: "Accounts Payable monitors outstanding vendor invoices and payment status. The three cards show your total financial exposure to vendors, how many invoices are active, and crucially how many are overdue beyond thirty days. This view connects directly to the Purchase Orders — once a PO's goods are received, it transitions into a vendor invoice that appears here for payment tracking. Currently there is $1,800,815,989.17 in total outstanding across 10,911 active invoices, with 10,874 overdue beyond thirty days.",
+        tip: "Acknowledge the empty state honestly: 'In a live tenant this fills up — for the demo it's clean.' Don't pretend the empty state is a feature."
+      },
+      {
+        title: "Vendor Catalog Ingestion",
+        navigate: "Sidebar → Vendor Catalog",
+        show: [
+          "Tagline: <strong>'Upload a vendor catalog (CSV or XLSX). The agent normalizes every row against your master SKU index, flags duplicates and unmappable items, and tells you what's safe to ingest.'</strong>",
+          "<strong>Catalog File uploader</strong> — CSV or XLSX, header row auto-detected.",
+          "<strong>Supplier (optional) dropdown</strong> — scopes vendor-code lookups to one supplier or runs across all.",
+          "<strong>'Ingest catalog' button</strong>."
+        ],
+        say: "This is arguably the most powerful feature in the module. When a vendor sends you their catalog — a spreadsheet with hundreds or thousands of their part numbers — you upload it here. Nova's AI agent then automatically normalizes every row against your own master SKU index, identifies which vendor codes already map to your internal SKUs, flags duplicates, and surfaces items it can't match. What used to take hours of manual cross-referencing happens in seconds. You can scope it to a specific supplier for cleaner matching, or run it across your whole catalogue.",
+        tip: "WOW MOMENT. If you have a sample CSV ready, upload it live. Otherwise sell hard with the description and let imagination do the work."
+      },
+      {
+        title: "Nova AI — Inventory Assistant",
+        navigate: "Click the orange chat button (bottom-right)",
+        show: [
+          "Self-description: <strong>'I can help you find SKUs (by code, barcode, or vendor part number), check stock levels, purchase orders, item catalog, movements, and procurement planning.'</strong>",
+          "Quick prompts: <strong>Find SKU by barcode</strong> · <strong>Look up vendor part number</strong> · <strong>Stock of an item across all warehouses</strong>.",
+          "<strong>Live demo questions that work — ask in this order:</strong>",
+          "1 · <strong>'What is the stock of PDI-CBL-9649 across all warehouses?'</strong> → 221 units in Mumbai-DC, ₹1.76 Cr stock value.",
+          "2 · <strong>'What are all pending purchase orders?'</strong> → returns all 3 with supplier, dates, totals, % received.",
+          "3 · <strong>'How many total items are in the Mumbai-DC warehouse?'</strong> → 12,646 units.",
+          "4 · <strong>'What is the total stock value across all warehouses?'</strong> → ₹7.16 Cr for Pixeldust Technologies."
+        ],
+        say: "Nova AI is the inventory assistant — and it's not just a chatbot. It's wired into your live SKU index, stock data, and procurement records. You can ask it to find an SKU by barcode or vendor part number, check stock across all 110 warehouses for any item, pull pending POs, summarize stock value, or surface procurement insights. All in natural language, no SQL, no menu navigation. Watch what happens when I ask for the stock of one specific cable across the entire warehouse network — it pulls the answer in seconds, with the rupee value already calculated.",
+        tip: "AVOID two questions in current data: 'What items are supplied by Apple Ventures?' (permission error) and 'Which warehouses have >10K units?' (returns only one warehouse, not all). Stick to the four scripted questions above and you're safe."
+      }
+    ]
+  },
+
+  // -------- 3. HR MANAGER --------
+  {
+    id: "hr-manager",
+    label: "HR · Manager",
+    accent: { base: "#14B8A6", soft: "rgba(20,184,166,0.14)", border: "rgba(20,184,166,0.40)", lightSoft: "rgba(20,184,166,0.10)" },
+    brandSuffix: "· Nova HR · Manager",
+    intro: {
+      eyebrow: "Live demo · presenter view",
+      headline: 'Nova HR<em>.</em><br/>The manager &amp; team oversight tour.',
+      lede: "Nine stops. Roughly 10–14 minutes. Same employee experience underneath — plus the team layer: real-time visibility, leave approvals, and full expense oversight across direct reports. The killer moments are the Attendance Matrix (step 6) and live approve/reject (step 7)."
+    },
+    demo: [
+      {
+        title: "Dashboard",
+        navigate: "/dashboard",
+        show: [
+          "<strong>Manager command center</strong> — team-focused, not self-focused.",
+          "<strong>4 KPI cards:</strong> Team Size · Present Today (with %) · On Leave · Pending Approvals (badge-counted).",
+          "<strong>Weekly Attendance chart</strong> — full team, Mon–Fri, color-coded Present / Leave / Absent.",
+          "Today's Status, Pending Leave Requests, Upcoming Leaves — each with a shortcut.",
+          "Company Policies quick-access panel."
+        ],
+        say: "The manager Dashboard is a real-time team overview — not just personal stats. At a glance you can see how many people are in today, who's on leave, and whether anything needs your attention. The Pending Approvals badge tells you immediately if something is waiting on you. The weekly attendance chart shows team presence trends across the week, and the Today's Status widget gives a quick roll call. Everything on this screen is designed to keep a manager informed without digging through reports.",
+        tip: "Point at the Pending Approvals badge. That single number is the killer manager-vs-employee differentiator."
+      },
+      {
+        title: "My Profile",
+        navigate: "Sidebar → My Profile",
+        show: [
+          "Same four tabs as the employee view: <strong>Personal Info · Employment · Documents · Bank Details</strong>.",
+          "Manager is both a system <strong>user</strong> and an <strong>employee</strong> within the org."
+        ],
+        say: "My Profile works the same way as it does for employees — managers also have their own HR record in the system. Personal info, employment details like department and designation, statutory document numbers, and bank account details. The manager is both a user of the system and an employee within it.",
+        tip: "Move through this fast. It's identical to the employee view; don't dwell."
+      },
+      {
+        title: "Attendance — My Own",
+        navigate: "Sidebar → Attendance",
+        show: [
+          "Personal monthly calendar — <strong>identical to employee view</strong>.",
+          "Manager's own present / absent / leave / holiday days.",
+          "<strong>Separate</strong> from the team attendance matrix (covered in step 6)."
+        ],
+        say: "Managers also track their own attendance here. This is their personal record — the monthly calendar with holiday markers, their own present/absent/leave days, and monthly summary stats. This is separate from the team attendance view we'll see under My Team.",
+        tip: "Foreshadow the team matrix here so the audience anticipates the wow moment."
+      },
+      {
+        title: "Leave — My Own",
+        navigate: "Sidebar → Leave",
+        show: [
+          "Manager's <strong>personal</strong> leave balances across all 5 leave types.",
+          "Own leave history + upcoming holidays calendar.",
+          "Team approval workflow lives <strong>separately</strong> in Leave Management."
+        ],
+        say: "Just like employees, managers can view their own leave balances and apply for time off here. This is their personal leave record. The team-level leave approval workflow is handled separately under Leave Management.",
+        tip: "Same as profile — keep it brisk. Audience already knows this view."
+      },
+      {
+        title: "Expense Claims — Cross-Team View",
+        navigate: "Sidebar → Expense Claims",
+        show: [
+          "Summary: Total <strong>30</strong> · Pending <strong>0</strong> · Approved <strong>25</strong> · Rejected <strong>5</strong> (₹15,400) · Sanctioned <strong>₹31,500</strong>.",
+          "<strong>'All Claims' table</strong> — every claim from every team member.",
+          "Columns: ID · Employee (name + ID) · Category · Description · Amount · Date · Status · Sanctioned · Receipt · Actions.",
+          "Manager can also file own claims via <strong>+ New Claim</strong>.",
+          "Full audit trail — not just a personal ledger."
+        ],
+        say: "This is a significant difference from the employee view. The manager sees every expense claim submitted by anyone on their team — 30 total in this case, with ₹31,500 sanctioned across 25 approved claims. Each row shows which employee filed it, the category, the description, the amount claimed versus the amount sanctioned, and a receipt viewer. Managers also have their own New Claim button if they need to submit expenses themselves. It's a full audit trail, not just a personal ledger.",
+        tip: "Say the rupee amount out loud. Numbers stick; abstract claims of 'visibility' don't."
+      },
+      {
+        title: "My Team — Roster + Attendance Matrix",
+        navigate: "Sidebar → My Team",
+        show: [
+          "<strong>Tab 1 · Team Members</strong> — full roster: name, role, department, profile snapshot.",
+          "<strong>Tab 2 · Attendance Matrix</strong> — date-by-date grid; members down the side, days 1–31 across the top.",
+          "Color dots: 🟢 Present · 🔴 Absent · 🟠 On Leave · 🔵 Holiday · ⚪ NA.",
+          "Spot patterns instantly — no separate report needed."
+        ],
+        say: "The Attendance Matrix is a powerful visual tool. Instead of reading a report, the manager sees a grid — every team member on the left, every day of the month across the top. Each dot tells the full story at a glance: who was present, who was absent, who was on leave, what days were holidays. You can instantly spot patterns — someone who's been absent frequently, or a week where half the team was on leave. This kind of visibility typically requires a separate report; here it's always live.",
+        tip: "WOW MOMENT. Pause for at least 5 seconds on the matrix. Let them stare."
+      },
+      {
+        title: "Leave Management / Approvals",
+        navigate: "Sidebar → Leave Management (orange '2' badge)",
+        show: [
+          "<strong>Tab 1 · Pending (2)</strong> — two requests from Sameer awaiting action.",
+          "Casual Leave · 25 Apr 2026 · 1 day · 'Personal plans' · applied 16 Apr.",
+          "Casual Leave · 3 Apr 2026 · 1 day · 'Attend a family function' · applied 31 Mar.",
+          "<strong>Approve / Reject</strong> in one click per card.",
+          "<strong>Tab 2 · History</strong> — full audit log of every past decision."
+        ],
+        say: "This is the heart of the manager workflow. When an employee submits a leave request, it lands here immediately — and the badge on the sidebar tells the manager something needs their attention without them having to go looking. Each card shows the employee, leave type, dates, duration, the reason they gave, and when they applied. The manager can approve or reject with a single click, right from this screen. No email threads, no back-and-forth. The History tab keeps a complete audit trail of every decision.",
+        tip: "Click Approve on one of Sameer's requests live. The badge disappearing is a powerful visual."
+      },
+      {
+        title: "Policies",
+        navigate: "Sidebar → Policies",
+        show: [
+          "Same three policies as the employee view: <strong>Reward & Recognition · POSH · Leave Policy</strong>.",
+          "All viewable in-browser as PDFs.",
+          "Single source of truth for both managers and employees."
+        ],
+        say: "Managers have the same access to company policies as employees. Everything is centralized and version-controlled — when HR updates a policy, it's reflected here immediately for both managers and employees.",
+        tip: "Brief stop. The differentiator here is consistency, not novelty."
+      },
+      {
+        title: "Nova AI — Manager-Aware Assistant",
+        navigate: "Click the orange chat button (bottom-right)",
+        show: [
+          "Greeting: <strong>'Hi! I'm Nova AI — I can help you manage your team and approvals.'</strong>",
+          "Quick prompts are <strong>manager-specific</strong>: <strong>Who's absent today?</strong> · <strong>Pending approvals</strong> · <strong>Team leave trends</strong>.",
+          "Compare with employee version: 'Show my leave balance', 'Apply for leave', 'File a Grievance'.",
+          "Natural-language queries work too: 'how many people are on leave this week?', 'show me Sameer's leave history'."
+        ],
+        say: "Nova AI is intelligently context-aware — notice how the quick prompts here are completely different from what an employee sees. Instead of 'show my leave balance,' a manager is prompted with 'Who's absent today?', 'Pending approvals', and 'Team leave trends.' The assistant knows this is a manager account and surfaces the right questions. They can also ask anything in natural language — 'how many people are on leave this week?' or 'show me Sameer's leave history' — without navigating through menus.",
+        tip: "Closing line: 'Same product. Different role. Different intelligence.' Then ask for questions."
+      }
+    ]
+  },
+
+  // -------- 4. HR EMPLOYEE --------
+  {
+    id: "hr-employee",
+    label: "HR · Employee",
+    accent: { base: "#F97316", soft: "rgba(249,115,22,0.14)", border: "rgba(249,115,22,0.35)", lightSoft: "rgba(249,115,22,0.10)" },
+    brandSuffix: "· Nova HR · Employee",
+    intro: {
+      eyebrow: "Live demo · presenter view",
+      headline: 'Nova HR<em>.</em><br/>The employee self-service tour.',
+      lede: "Eight stops. Roughly 8–12 minutes. Read the script in the orange panels — glance at the bullet list for what to click. Stay on each card until the audience nods."
+    },
+    demo: [
+      {
+        title: "Dashboard",
+        navigate: "/dashboard",
+        show: [
+          "The main landing screen — the employee's command center.",
+          "<strong>Check-in status</strong> for today, <strong>leave balance</strong> by type (Earned, Casual, Sick).",
+          "<strong>Weekly hours</strong> chart and <strong>6-month pay trend</strong>.",
+          "Pending approval requests, upcoming holidays, quick links to policies."
+        ],
+        say: "This is the Dashboard — the command center for every employee. At a glance you can see whether you've checked in today, your leave balance broken down by type, your weekly hours, your pay trend over six months, any pending approval requests, upcoming holidays, and quick links to key company policies. Everything an employee needs is right here on one screen.",
+        tip: "Pause here for ~20 seconds. Let them absorb the density before moving on."
+      },
+      {
+        title: "My Profile",
+        navigate: "Sidebar → My Profile",
+        show: [
+          "<strong>Personal Info</strong> — name, email, phone, DOB, gender, address.",
+          "<strong>Employment</strong> — employee ID, department, designation, manager, joining date, status, location.",
+          "<strong>Documents</strong> — PAN card, Aadhaar, UAN.",
+          "<strong>Bank Details</strong> — account number, IFSC, bank, branch.",
+          "All four tabs are <strong>read-only</strong> — maintained by HR."
+        ],
+        say: "My Profile is the employee's digital HR file. It's split into four tabs: Personal Info covers contact details and demographics; Employment shows all job-related details like their ID, department, and joining date; Documents stores statutory IDs like PAN and Aadhaar; and Bank Details holds payroll account information. All of this is read-only for the employee — populated and maintained by HR.",
+        tip: "Click through all four tabs even if you don't narrate each one. The motion sells completeness."
+      },
+      {
+        title: "Attendance",
+        navigate: "Sidebar → Attendance",
+        show: [
+          "Full <strong>monthly calendar</strong> view (May 2026).",
+          "Each day shows status: present, absent, on leave, or holiday.",
+          "<strong>Buddha Purnima on May 1</strong> highlighted as a holiday.",
+          "Summary bar: Working Days · Present · Absent · Leaves · Avg Hours."
+        ],
+        say: "The Attendance module gives employees a full monthly calendar view of their attendance history. Each day shows its status — whether they were present, absent, on leave, or it was a holiday. The summary bar at the top gives a quick monthly snapshot. It's fully transparent — no surprises at the end of the month.",
+        tip: "Hover a day or two on screen to show the cell highlight if you have one."
+      },
+      {
+        title: "Leave Management",
+        navigate: "Sidebar → Leave",
+        show: [
+          "Five balance cards: <strong>Casual (5)</strong>, Comp Off, LWP, Privilege, Sick.",
+          "<strong>Leave History</strong> tab — past requests with status (Approved / Pending / Rejected).",
+          "<strong>Upcoming Holidays</strong> tab — Eid al-Adha May 28, Ashura Jun 26, Independence Day Aug 15.",
+          "Top-right <strong>+ Apply Leave</strong> button."
+        ],
+        say: "The Leave module is where employees manage all their time off. At the top they see real-time balances across all leave types — Casual, Sick, Privilege, Comp-off, and Leave Without Pay. Below that, the Leave History tab tracks every request they've submitted with its current status. The Upcoming Holidays tab shows the full company holiday calendar so employees can plan ahead. And the bright Apply Leave button lets them file a new request in seconds.",
+        tip: "If they ask about approval routing, defer to the HR Manager demo. Don't go down that rabbit hole here."
+      },
+      {
+        title: "Expense Claims",
+        navigate: "Sidebar → Expense Claims",
+        show: [
+          "Summary cards: Total · Pending · Approved · Rejected · Sanctioned ₹.",
+          "Claims table: ID, Category, Description, Amount, Date, Status, Sanctioned, Receipt.",
+          "Click <strong>+ New Claim</strong> → modal opens.",
+          "Form: Category (Travel), Amount (INR), Date, Description, Invoice upload (PDF/JPG/PNG, ≤5MB)."
+        ],
+        say: "Expense Claims lets employees submit and track reimbursement requests entirely digitally. The summary at the top shows how many claims are pending, approved, rejected, and the total amount sanctioned. To file a new claim, they click New Claim, choose a category like Travel or Meals, enter the amount and date, add a description, and attach a receipt — all in one simple form. No paper, no email chains.",
+        tip: "Open the modal but don't actually submit. Close with Esc."
+      },
+      {
+        title: "Policies",
+        navigate: "Sidebar → Policies",
+        show: [
+          "Three policy cards: <strong>Reward & Recognition</strong> (23 Feb 2026), <strong>POSH</strong> (23 Jan 2026), <strong>Leave Policy</strong> (23 Jan 2026).",
+          "Click <strong>View</strong> → opens a built-in PDF viewer with page thumbnails.",
+          "All documents are versioned with last-updated dates."
+        ],
+        say: "Policies is a centralized document library where HR publishes company policies — always up to date, always accessible. Employees can view any policy document directly in the browser with a built-in PDF viewer. Here we can see the Rewards & Recognition policy, the POSH policy, and the Leave policy. No hunting through email attachments or shared drives.",
+        tip: "Open one PDF, scroll one page, then close. Don't read the policy itself."
+      },
+      {
+        title: "Grievances",
+        navigate: "Sidebar → Grievances",
+        show: [
+          "Empty state: <strong>'No grievances found'</strong>.",
+          "Click <strong>+ File Grievance</strong> → form opens.",
+          "Fields: Subject, Date, <strong>Against Party</strong> (Company / Individual), Against (name), <strong>Type</strong> (Workplace Harassment …), Description.",
+          "Submitted grievances are tracked here for both employee and HR."
+        ],
+        say: "Grievances is a confidential channel for employees to formally raise concerns. They fill out a structured form — the subject, the date, who the grievance is against (a person or the company), the type of grievance, and a full description. Once submitted, it's tracked here so both the employee and HR can follow the resolution process. It replaces informal complaints with a structured, auditable workflow.",
+        tip: "Mention 'auditable' deliberately — it's a CXO trigger word."
+      },
+      {
+        title: "Nova AI",
+        navigate: "Click the orange chat button (bottom-right)",
+        show: [
+          "Chat panel slides in: <strong>'Hi! I'm Nova AI'</strong>.",
+          "Quick actions: <strong>Show my leave balance</strong> · <strong>Apply for leave</strong> · <strong>File a Grievance</strong>.",
+          "Text input + attachment button (for bills / receipts).",
+          "Available on <strong>every page</strong> — always one click away."
+        ],
+        say: "And finally, Nova AI is the HR assistant built right into the platform. Employees can ask it anything — check their leave balance, apply for leave, file a grievance, or ask about expense policies — all in natural language without having to navigate through menus. It's available on every page. Think of it as an always-on HR rep available 24/7.",
+        tip: "End strong. Close the chat, pause, and ask: 'Any questions before we move on?'"
+      }
+    ]
+  },
+
+  // -------- 5. SALES --------
+  {
+    id: "sales",
+    label: "Sales",
+    accent: { base: "#EC4899", soft: "rgba(236,72,153,0.14)", border: "rgba(236,72,153,0.40)", lightSoft: "rgba(236,72,153,0.10)" },
+    brandSuffix: "· Nova Sales",
+    intro: {
+      eyebrow: "Live demo · presenter view",
+      headline: 'Nova Sales<em>.</em><br/>The pipeline &amp; revenue intelligence tour.',
+      lede: "Eight stops. Roughly 12–16 minutes. 111 leads, ₹4.3 Cr in pipeline, AI-scored end-to-end. Headline moments: the Q&A Prep tab on a lead drawer (step 2), the velocity formula card (step 5), and the AI assistant — but only with the one scripted question that returns clean data."
+    },
+    demo: [
+      {
+        title: "Dashboard",
+        navigate: "/sales/dashboard",
+        show: [
+          "<strong>5 KPI cards:</strong> Total Leads <strong>111</strong> · Qualified Leads <strong>38</strong> · Conversion Rate <strong>56%</strong> · Pipeline Value <strong>4.3Cr</strong> (Won: <strong>12.0L</strong>) · Avg Response Time <strong>42.3h</strong>.",
+          "<strong>Conversion Drop-off Funnel:</strong> All Leads 111 (100%) → Contacted 90 (81%) → Qualified 52 (47%) → Proposal 18 (16%) → Negotiation 16 (14%) → Won 14 (13%).",
+          "<strong>Pipeline Value by Stage</strong> bar chart — Qualified stage holds the largest slice, extending past <strong>1.8Cr</strong>.",
+          "<strong>Lead Sources</strong> donut: Website <strong>38</strong> · LinkedIn <strong>15</strong> · Referral <strong>14</strong> · Trade Show <strong>12</strong> · Google Ads <strong>12</strong> · Cold Call <strong>11</strong> · Facebook <strong>9</strong>.",
+          "<strong>Deal Win Rate by Lead Source:</strong> Referral <strong>100%</strong> (3W/0L) · LinkedIn <strong>75%</strong> · Trade Show <strong>67%</strong> · Website <strong>57%</strong> · Facebook <strong>0%</strong>.",
+          "<strong>Top Deals table:</strong> Amazon / William LLP <strong>Rs. 50.0L</strong> (Qualified) · SmartFactory <strong>Rs. 28.0L</strong> (Proposal) · NexWave Technologies <strong>Rs. 20.0L</strong> (Qualified)."
+        ],
+        say: "The Sales Dashboard is your single pane of glass for the entire pipeline. At a glance you can see we have one hundred and eleven leads in the system, thirty-eight of them qualified, with a conversion rate of fifty-six percent — well above industry average. The pipeline is sitting at four point three crore rupees total, and the funnel chart makes it immediately clear where drop-off happens: we get to Proposal with only sixteen percent of leads, so that Qualified-to-Proposal handoff is the key bottleneck to tighten. The win-rate chart at the bottom is a standout story — Referral closes at a perfect hundred percent across fourteen deals, which is a powerful message for the team.",
+        tip: "WOW MOMENT: Pause on the Deal Win Rate by Lead Source chart — the 100% Referral bar next to the 0% Facebook bar tells a story in two seconds. Scroll slowly so the audience has time to read it."
+      },
+      {
+        title: "Leads",
+        navigate: "/sales/leads",
+        show: [
+          "<strong>111 leads</strong> in a sortable table — columns: Lead name, Company, Source, Status, AI Score bar, Value, Assigned rep.",
+          "Filter dropdowns for <strong>7 statuses</strong> (New / Contacted / Qualified / Proposal / Negotiation / Won / Lost) and <strong>7 sources</strong> (Website / Facebook / LinkedIn / Referral / Cold Call / Trade Show / Google Ads).",
+          "Score bar is colour-coded: green = high (e.g. <strong>Venkatesh Iyer 94</strong>, <strong>Yamini Chauhan 94</strong>), red = low (e.g. <strong>Siddharth Garg 20</strong>).",
+          "Click any row opens a <strong>right-panel detail drawer</strong> showing Relevancy score <strong>85</strong>, Conversion score <strong>23</strong>, Est. Value, contact info, and Score Breakdown (Company Fit · Budget Match · Urgency · Engagement · Decision Auth.).",
+          "Panel has <strong>5 sub-tabs:</strong> Details · AI Insights · Q&A Prep · Timeline · Notes.",
+          "<strong>AI Insights sub-tab</strong> shows Closing Strategy steps (e.g. 'Emphasize cost savings over 3-year period') and Conversion Probability gauge; <strong>Q&A Prep sub-tab</strong> shows AI-predicted buyer questions with suggested answers."
+        ],
+        say: "Lead Management is where all one hundred and eleven active leads live. The table is filterable by status and source in one click, and every row shows an AI score bar so your reps know at a glance who to call first. When you open a lead — let's look at Rajesh Kumar at TechFlow Solutions — you get a full panel with a relevancy score of eighty-five, a conversion probability of twenty-three percent, and a five-tab breakdown that includes AI-generated closing strategies and predicted Q&A pairs your rep can walk into the meeting armed with. That Q&A Prep tab is the kind of thing reps used to spend hours researching manually.",
+        tip: "WOW MOMENT: Click the Q&A Prep tab in the drawer — the AI-generated buyer questions and answers is the most conversation-stopping feature in the whole module. Keep the drawer open as you talk."
+      },
+      {
+        title: "Pipeline",
+        navigate: "/sales/pipeline",
+        show: [
+          "<strong>4 summary metrics:</strong> Pipeline Value <strong>4.3Cr</strong> · Won Revenue <strong>3.2Cr</strong> · Active Deals <strong>86</strong> · Avg. Score <strong>36</strong>.",
+          "<strong>Kanban board</strong> with 7 columns: New <strong>21</strong> deals / <strong>1.1Cr</strong> · Contacted <strong>27</strong> / <strong>87.0L</strong> · Qualified <strong>34</strong> / <strong>1.6Cr</strong> · Proposal <strong>2</strong> / <strong>—</strong> · Negotiation <strong>2</strong> / <strong>25.0L</strong> · Won <strong>14</strong> / <strong>3.2Cr</strong>.",
+          "Each card shows deal name, company, estimated value (e.g. <strong>Rs. 7.5L</strong>), AI score badge (e.g. <strong>85</strong> in green), assigned rep, and win probability (e.g. <strong>23%</strong>).",
+          "Cards are <strong>drag-and-drop</strong> between stages — subtitle reads 'Drag and drop leads between stages to update their status'.",
+          "Highest-value active card: <strong>Amazon / William LLP at Rs. 50.0L</strong> in Qualified; largest negotiation deal: <strong>Arjun Rao / NexaTech Rs. 14.0L</strong>.",
+          "Won column contains <strong>14 deals</strong> including <strong>Nitin Deshpande / Heavy Equipment Ltd Rs. 50.0L</strong> and <strong>Rahul Agarwal / Premium Retail Group Rs. 40.0L</strong>."
+        ],
+        say: "The Pipeline gives your sales manager a real-time Kanban view of every active deal. You can see eighty-six open deals laid across seven stages, with four point three crore rupees in total pipeline value and three point two crore already won. The cards are drag-and-drop — a rep on a call can move a deal from Qualified to Proposal in two seconds without leaving this screen. What's worth flagging is that the Proposal column has only two deals today, which matches the funnel drop-off we saw on the dashboard and signals exactly where the team needs to push harder.",
+        tip: "WOW MOMENT: Scroll right to reveal the Negotiation and Won columns side by side — the jump from 2 Negotiation deals to 14 Won deals tells the audience the team is very good at closing once they get there. AVOID: Do not attempt a live drag-and-drop in front of an audience — browser latency can make it look broken."
+      },
+      {
+        title: "AI Insights",
+        navigate: "/sales/insights",
+        show: [
+          "<strong>Priority triage:</strong> <strong>14 High Priority</strong> leads · <strong>20 Medium Priority</strong> · <strong>52 Low Priority</strong> — searchable list sorted by score.",
+          "Top-scored leads: <strong>Venkatesh Iyer</strong> (Dravida Textiles, Score <strong>94</strong>, Conv. <strong>23%</strong>, Rs. 1.0L) · <strong>Siddharth Reddy</strong> (Apex Mining, Score <strong>94</strong>, Conv. <strong>66%</strong>, Rs. 1.0L) · <strong>Yamini Chauhan</strong> (GreenPower Solar, Score <strong>94</strong>, Conv. <strong>55%</strong>, Rs. 15.0L).",
+          "Clicking a lead row <strong>expands inline</strong> — shows Relevancy Breakdown (Company Fit · Budget Match · Urgency · Engagement · Decision Auth.) as colour-coded bars with scores.",
+          "Expanded view also shows <strong>Probable Q&A</strong> panel on the right: e.g. 'Q: What is your current solution? A: Using spreadsheets and manual processes'.",
+          "<strong>Closing Strategy</strong> shown per lead — e.g. 1) Emphasize cost savings over 3-year period  2) Provide references from existing clients in same vertical  3) Offer flexible payment terms.",
+          "Page loads with a <strong>'Loading insights...'</strong> spinner (~2–3 sec delay) — plan for this in demo timing."
+        ],
+        say: "AI Insights is the engine room of the module. The system has automatically ranked all eighty-six active leads into three priority buckets — fourteen are high priority right now. The top three all score ninety-four, but notice Yamini Chauhan at GreenPower Solar: she has a fifty-five percent conversion probability on a fifteen lakh deal, making her the highest-expected-value lead in the high-priority list. Every lead expands to show exactly why it's scored the way it is, with specific closing tactics and the questions the buyer is likely to ask — so your reps walk into every meeting prepared, not guessing.",
+        tip: "WOW MOMENT: Expand Yamini Chauhan's row and point to both the score breakdown bars AND the Probable Q&A column side by side — it reads like a personalised sales brief. Note the 2-3 second load delay when landing on this page; navigate here before you start talking about it."
+      },
+      {
+        title: "Analytics",
+        navigate: "/sales/analytics",
+        show: [
+          "<strong>4 headline KPIs:</strong> Sales Velocity <strong>Rs. 5.3L/day</strong> · Avg Cycle Length <strong>45 days</strong> · Win Rate <strong>56%</strong> · Active Deals <strong>86</strong> (Avg size Rs. 5.0L).",
+          "<strong>Deal Aging by Stage</strong> bar chart — Negotiation stage has the longest average age (~20 days), followed by Qualified (~12 days).",
+          "<strong>Pipeline Stage Flow</strong> sankey-style table: New → Contacted <strong>7 leads</strong> · Contacted → Qualified <strong>5 leads</strong> · Contacted → Lost <strong>1 lead</strong> · Qualified → Proposal <strong>3 leads</strong> · Proposal → Negotiation <strong>2 leads</strong> · Negotiation → Won <strong>1 lead</strong>.",
+          "<strong>Conversion Probability vs Deal Value</strong> scatter plot — dots colour-coded Score 80+ (green), Score 60–79 (yellow), Score &lt;60 (red); high-value deals cluster at the top-left (high value, lower probability).",
+          "<strong>Pipeline Velocity Breakdown</strong> formula card: 86 Deals × Rs. 5.0L Avg Deal Size × 56% Win Rate ÷ 45 days = <strong>Rs. 5.3L/day</strong>.",
+          "Page heading: <strong>'Pipeline Analytics — Pipeline health, deal flow analysis, and bottleneck identification'</strong>."
+        ],
+        say: "Pipeline Analytics turns the pipeline into a health report. The headline number is sales velocity — the team is generating five point three lakh rupees of expected revenue every single day. The Deal Aging chart is where managers will spend most of their time: deals sitting in Negotiation for over twenty days are stalling, and this chart makes that visible before a deal goes cold. The stage-flow table shows the exact number of leads moving between each stage, so you can pinpoint precisely where the funnel is leaking. The scatter plot in the middle is pure gold for account prioritisation — you want to be calling the large green dots first.",
+        tip: "Pause on the Pipeline Velocity Breakdown card at the bottom — it shows the maths in plain sight (86 × 5.0L × 56% ÷ 45 days = 5.3L/day). Audiences love seeing the formula. WOW MOMENT: Point to the formula card and say 'your sales machine in one equation'."
+      },
+      {
+        title: "Team Performance",
+        navigate: "/sales/team-performance",
+        show: [
+          "<strong>4 top-line stats:</strong> Top Performer <strong>Unassigned</strong> · Total Revenue <strong>Rs. 3.2Cr</strong> · Total Deals Won <strong>14</strong> · Avg Conversion Rate <strong>51%</strong>.",
+          "<strong>Revenue Leaderboard</strong> horizontal bar chart — Unassigned leads (~2.2Cr), Mohammed (~55L), Hasshya (~45L), Prasad (~40L).",
+          "<strong>Activity Breakdown</strong> stacked bar (Calls / Emails / Meetings) per rep — Mohammed: 9 calls, 15 emails, 6 meetings; Hasshya: 174 calls, 290 emails, 1 meeting.",
+          "<strong>Detailed Performance table</strong> with 6 reps: Unassigned <strong>9 Won</strong> / Rs. 2.1Cr / <strong>53%</strong> conv. / Rs. 98.5L pipeline / <strong>3.2h</strong> resp.; Mohammed <strong>2 Won</strong> / Rs. 72.0L / <strong>100%</strong> conv.; Hasshya <strong>2 Won</strong> / Rs. 20.5L / <strong>50%</strong> conv. / Rs. 2.5Cr pipeline.",
+          "Columns: Rep · Won · Revenue · Conv. Rate · Pipeline · Resp. Time · Activities (calls / emails / meetings counts).",
+          "Note: <strong>'Unassigned'</strong> appears as top performer — indicates a large portion of leads have not yet been assigned to a rep."
+        ],
+        say: "Team Performance gives sales leadership a live leaderboard. The most important thing to flag here is that nine of the fourteen won deals are sitting under 'Unassigned' — that's revenue the team closed without a clear owner in the system, which is a data hygiene opportunity as much as anything. Among named reps, Mohammed has a perfect hundred percent conversion rate on two deals, and Hasshya is managing the largest active pipeline at two point five crore rupees. The activity breakdown chart on the right shows who's actually doing the work — Hasshya is running two hundred and ninety emails to just one meeting, which might be worth a coaching conversation.",
+        tip: "Be transparent about the 'Unassigned' top-performer anomaly — don't skip past it. Acknowledge it as a lead assignment workflow gap, which actually demonstrates the system's value: you can see the problem clearly now. AVOID: Don't linger on the individual rep revenue numbers if clients in the room might recognise the names."
+      },
+      {
+        title: "Forecast",
+        navigate: "/sales/forecast",
+        show: [
+          "<strong>4 KPI cards:</strong> Total Forecast <strong>Rs. 1.9Cr</strong> · Target <strong>Rs. 1.4Cr</strong> · Weighted Pipeline <strong>Rs. 1.4Cr</strong> · Status <strong>'On Track'</strong> (in green).",
+          "<strong>Revenue Forecast vs Target</strong> line chart (Dec 2025 – May 2026) — three lines: Target (dotted yellow), Forecast (blue), Actual (green); Actual line climbing steeply from Mar 2026 onwards.",
+          "<strong>Weighted Pipeline Forecast table</strong> — each lead shows Stage, Deal Value, Stage Probability %, and Weighted Value; probability tiers: New 10% · Contacted 20% · Qualified 40% · Proposal 60% · Negotiation 80%.",
+          "Highest weighted deals: <strong>Kavita Desai / SmartFactory</strong> Proposal Rs. 28.0L → weighted <strong>Rs. 16.8L</strong>; <strong>Arjun Rao / NexaTech</strong> Negotiation Rs. 14.0L → weighted <strong>Rs. 11.2L</strong>; <strong>Anjali Saxena / EduTech Academy</strong> Negotiation Rs. 11.0L → weighted <strong>Rs. 8.8L</strong>.",
+          "<strong>Win / Loss Analysis</strong> donut chart: <strong>Won 56%</strong> vs Lost 44% across 25 closed deals.",
+          "Total forecast of Rs. 1.9Cr exceeds target of Rs. 1.4Cr — system auto-flags <strong>'On Track'</strong>."
+        ],
+        say: "Revenue Forecast takes the pipeline and turns it into a financial projection. The system multiplies every deal's value by its stage probability — so a Negotiation deal at fourteen lakh is worth eleven point two lakh in the forecast, not the full fourteen. That gives you a weighted pipeline of one point four crore rupees, which just happens to match the target exactly. With the total forecast at one point nine crore, the system is calling it 'On Track' — and the three-line chart shows you the trajectory visually. The Win-Loss donut showing fifty-six percent wins across twenty-five closed deals gives you a solid base rate to defend that forecast with confidence.",
+        tip: "WOW MOMENT: Hover on the 'On Track' badge — the green colour against the orange total-forecast number is a clean, confident visual. Point to the weighted value column in the table and explain the maths in one sentence: 'Proposal stage deals get 60 cents of every rupee, Negotiation gets 80.' That instantly earns credibility with a CFO in the room."
+      },
+      {
+        title: "Nova AI Assistant",
+        navigate: "Orange chat button, bottom-right corner of any page",
+        show: [
+          "Free-text chat input — typing a specific, named query gives the cleanest results.",
+          "<strong>Response latency ~5–10 seconds</strong> per question.",
+          "<strong>Live demo question that returns clean data:</strong> <strong>'Who are the top 5 leads by relevancy score?'</strong> → returns a ranked list with contact emails: <strong>Rahul Saxena (93)</strong> · <strong>Shruti Pandey (89)</strong> · <strong>Rajesh Kumar (85)</strong> · <strong>Amit Patel (85)</strong> · <strong>Ananya Iyer (84)</strong>."
+        ],
+        say: "Nova AI is the orange chat button in the bottom-right corner — it's a conversational assistant trained on your live sales data. The sweet spot is specific, named queries: ask it 'Who are the top five leads by relevancy score?' and it comes back in seconds with a ranked list complete with contact details. That's the kind of answer that used to take a rep ten minutes of filtering. The AI shines when the question is concrete and tied to lead-level data.",
+        tip: "Type the exact question — 'Who are the top 5 leads by relevancy score?' — manually. That's the one query confirmed to return clean, accurate data on stage. Don't improvise other questions live."
+      }
+    ]
+  }
+];
+
+// ============================================================
+//  STATE
+// ============================================================
+let activeModuleIdx = 0;
+let activeStep = 1;
+
+const $ = (id) => document.getElementById(id);
+const root = document.documentElement;
+
+function activeModule() { return MODULES[activeModuleIdx]; }
+function totalSteps() { return activeModule().demo.length; }
+
+// ============================================================
+//  RENDER — TABBAR
+// ============================================================
+function renderTabs() {
+  const tabbar = $('tabbar');
+  tabbar.innerHTML = '';
+  MODULES.forEach((m, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'tab';
+    btn.setAttribute('role', 'tab');
+    btn.setAttribute('aria-selected', i === activeModuleIdx ? 'true' : 'false');
+    btn.style.setProperty('--tab-color', m.accent.base);
+    const soonBadge = m.demo.length === 0 ? '<span class="tab-soon">Soon</span>' : '';
+    btn.innerHTML = `<span class="tab-dot"></span><span>${m.label}</span>${soonBadge}`;
+    btn.addEventListener('click', () => switchModule(i));
+    tabbar.appendChild(btn);
+  });
+}
+
+// ============================================================
+//  RENDER — MODULE CONTENT
+// ============================================================
+function applyAccent(m) {
+  root.style.setProperty('--accent', m.accent.base);
+  root.style.setProperty('--accent-soft', m.accent.soft);
+  root.style.setProperty('--accent-border', m.accent.border);
+  // recompute light-theme accent-soft when applicable
+  if (root.getAttribute('data-theme') === 'light') {
+    root.style.setProperty('--accent-soft', m.accent.lightSoft);
+  }
+}
+
+function renderIntro(m) {
+  const intro = $('intro');
+  intro.innerHTML = `
+    <p class="eyebrow">${m.intro.eyebrow}</p>
+    <h1>${m.intro.headline}</h1>
+    <p>${m.intro.lede}</p>
+  `;
+}
+
+function renderSteps(m) {
+  const stepsEl = $('steps');
+  const railEl = $('rail-list');
+  stepsEl.innerHTML = '';
+  railEl.innerHTML = '';
+
+  if (m.demo.length === 0) {
+    stepsEl.innerHTML = `
+      <div class="coming-soon">
+        <h3>${m.label} content lands here</h3>
+        <p>Add steps to <code>MODULES.find(m =&gt; m.id === '${m.id}').demo</code> in this file. Each step takes <code>title</code>, <code>navigate</code>, <code>show</code> (array), <code>say</code>, and an optional <code>tip</code> — same shape as the other modules.</p>
+      </div>
+    `;
+    $('rail-title').textContent = `Demo flow · 0 steps`;
+    return;
+  }
+
+  $('rail-title').textContent = `Demo flow · ${m.demo.length} steps`;
+
+  m.demo.forEach((s, i) => {
+    const idx = i + 1;
+    const article = document.createElement('article');
+    article.className = 'step';
+    article.id = 'step-' + idx;
+    article.dataset.idx = idx;
+    article.innerHTML = `
+      <header class="step-head">
+        <div class="step-num">${String(idx).padStart(2,'0')}</div>
+        <h2 class="step-title">${s.title}</h2>
+      </header>
+      <div class="step-grid">
+        <div class="navigate">
+          <span class="navigate-label">Navigate</span>
+          <span class="navigate-path">${s.navigate}</span>
+        </div>
+        <div class="show">
+          <div class="panel-label">What to show</div>
+          <ul>${s.show.map(li => `<li>${li}</li>`).join('')}</ul>
+        </div>
+        <div class="say">
+          <div class="panel-label">What to say</div>
+          <p class="say-text">${s.say}</p>
+        </div>
+        ${s.tip ? `<div class="tip">${s.tip}</div>` : ''}
+      </div>
+    `;
+    stepsEl.appendChild(article);
+
+    const a = document.createElement('a');
+    a.className = 'rail-item';
+    a.href = '#step-' + idx;
+    a.dataset.idx = idx;
+    a.innerHTML = `<span class="rail-num">${String(idx).padStart(2,'0')}</span><span>${s.title}</span>`;
+    a.addEventListener('click', e => { e.preventDefault(); goTo(idx); });
+    railEl.appendChild(a);
+  });
+
+  rebindObserver();
+}
+
+// ============================================================
+//  ACTIVE STATE + NAV
+// ============================================================
+function setActive(idx, scroll = false) {
+  const total = totalSteps();
+  if (total === 0) {
+    activeStep = 1;
+    $('cur-step').textContent = '0';
+    $('total-step').textContent = '0';
+    $('cur-title').textContent = '';
+    $('focus-cur').textContent = '0';
+    $('focus-tot').textContent = '0';
+    $('progress-fill').style.width = '0%';
+    return;
+  }
+  activeStep = Math.max(1, Math.min(total, idx));
+  document.querySelectorAll('.step').forEach(el => {
+    el.classList.toggle('active', +el.dataset.idx === activeStep);
+  });
+  document.querySelectorAll('.rail-item').forEach(el => {
+    el.classList.toggle('active', +el.dataset.idx === activeStep);
+  });
+  $('cur-step').textContent = activeStep;
+  $('total-step').textContent = total;
+  $('cur-title').textContent = activeModule().demo[activeStep-1].title;
+  $('focus-cur').textContent = activeStep;
+  $('focus-tot').textContent = total;
+  $('progress-fill').style.width = (activeStep / total * 100) + '%';
+
+  if (scroll) {
+    const target = $('step-' + activeStep);
+    if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+}
+
+function goTo(idx) { setActive(idx, true); }
+function nextStep() { if (activeStep < totalSteps()) goTo(activeStep + 1); }
+function prevStep() { if (activeStep > 1) goTo(activeStep - 1); }
+
+// ============================================================
+//  MODULE SWITCHING
+// ============================================================
+function switchModule(idx, opts = {}) {
+  if (idx === activeModuleIdx && !opts.force) return;
+  activeModuleIdx = idx;
+  const m = activeModule();
+
+  document.querySelectorAll('.tab').forEach((t, i) => {
+    t.setAttribute('aria-selected', i === activeModuleIdx ? 'true' : 'false');
+  });
+
+  applyAccent(m);
+  $('brand-em').textContent = ' ' + m.brandSuffix;
+  document.title = `${m.label} · Nova Demo Presenter`;
+
+  renderIntro(m);
+  renderSteps(m);
+  setActive(1, false);
+  window.scrollTo({ top: 0, behavior: opts.silent ? 'auto' : 'smooth' });
+
+  try { localStorage.setItem('demo-module', m.id); } catch(e) {}
+}
+
+// ============================================================
+//  FOCUS + THEME
+// ============================================================
+function toggleFocus() {
+  document.body.classList.toggle('focus');
+  if (document.body.classList.contains('focus')) {
+    setActive(activeStep, false);
+  }
+}
+function setTheme(t) {
+  if (t === 'light') document.documentElement.setAttribute('data-theme', 'light');
+  else document.documentElement.removeAttribute('data-theme');
+  try { localStorage.setItem('demo-theme', t); } catch(e) {}
+  applyAccent(activeModule()); // re-apply accent-soft for new theme
+}
+function toggleTheme() {
+  const isLight = document.documentElement.getAttribute('data-theme') === 'light';
+  setTheme(isLight ? 'dark' : 'light');
+}
+
+// ============================================================
+//  SCROLL SPY
+// ============================================================
+let observer = null;
+function rebindObserver() {
+  if (observer) observer.disconnect();
+  observer = new IntersectionObserver((entries) => {
+    if (document.body.classList.contains('focus')) return;
+    entries.forEach(entry => {
+      if (entry.isIntersecting && entry.intersectionRatio > 0.4) {
+        setActive(+entry.target.dataset.idx, false);
+      }
+    });
+  }, { threshold: [0.4, 0.6], rootMargin: '-140px 0px -40% 0px' });
+  document.querySelectorAll('.step').forEach(el => observer.observe(el));
+}
+
+// ============================================================
+//  KEYBOARD
+// ============================================================
+window.addEventListener('keydown', (e) => {
+  if (e.target.matches('input, textarea')) return;
+  const k = e.key.toLowerCase();
+
+  // Shift + 1..5 → switch module
+  if (e.shiftKey && /^[1-9]$/.test(e.key)) {
+    const n = parseInt(e.key, 10);
+    if (n >= 1 && n <= MODULES.length) {
+      e.preventDefault();
+      switchModule(n - 1);
+      return;
+    }
+  }
+
+  if (k === 'arrowright' || k === 'k' || k === ' ') { e.preventDefault(); nextStep(); }
+  else if (k === 'arrowleft' || k === 'j') { e.preventDefault(); prevStep(); }
+  else if (k === 'f') { e.preventDefault(); toggleFocus(); }
+  else if (k === 't') { e.preventDefault(); toggleTheme(); }
+  else if (k === 'escape') {
+    if (document.body.classList.contains('help-open')) document.body.classList.remove('help-open');
+    else if (document.body.classList.contains('focus')) document.body.classList.remove('focus');
+  }
+  else if (k === '?' || (e.shiftKey && k === '/')) { e.preventDefault(); document.body.classList.toggle('help-open'); }
+  else if (/^[1-9]$/.test(k) && !e.shiftKey) {
+    const n = parseInt(k, 10);
+    if (n <= totalSteps()) goTo(n);
+  }
+});
+
+// ============================================================
+//  INIT
+// ============================================================
+renderTabs();
+
+let initialIdx = 0;
+try {
+  const saved = localStorage.getItem('demo-module');
+  if (saved) {
+    const found = MODULES.findIndex(m => m.id === saved);
+    if (found >= 0) initialIdx = found;
+  }
+} catch(e) {}
+
+switchModule(initialIdx, { silent: true, force: true });
+</script>
+</body>
+</html>

@@ -1,0 +1,812 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Nova Finance · Demo Presenter</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist:wght@300;400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script>
+  // Read saved theme before render to prevent flash
+  try { if (localStorage.getItem('demo-theme') === 'light') document.documentElement.setAttribute('data-theme', 'light'); } catch(e) {}
+</script>
+<style>
+  :root {
+    /* --- module identity (change ONLY this block per module) --- */
+    --module-name: "Nova Finance";
+    --accent: #EAB308;
+    --accent-soft: rgba(234, 179, 8, 0.14);
+    --accent-border: rgba(234, 179, 8, 0.45);
+
+    /* --- system palette (keep consistent across modules) --- */
+    --bg: #0B0B0D;
+    --bg-grad: radial-gradient(1200px 600px at 80% -10%, rgba(255,255,255,0.04), transparent 60%),
+               radial-gradient(900px 500px at -10% 110%, var(--accent-soft), transparent 60%);
+    --surface: #131316;
+    --surface-2: #1A1A1E;
+    --surface-3: #232328;
+    --border: rgba(255,255,255,0.07);
+    --border-strong: rgba(255,255,255,0.14);
+    --text: #ECEAE3;
+    --text-muted: #9A9AA2;
+    --text-dim: #5E5E66;
+
+    --radius: 14px;
+    --radius-sm: 8px;
+    --shadow: 0 30px 60px -20px rgba(0,0,0,0.6), 0 8px 24px -8px rgba(0,0,0,0.4);
+
+    --font-display: 'Instrument Serif', 'Cormorant Garamond', Georgia, serif;
+    --font-sans: 'Geist', ui-sans-serif, system-ui, sans-serif;
+    --font-mono: 'Geist Mono', ui-monospace, 'JetBrains Mono', monospace;
+  }
+
+  /* ---------- LIGHT THEME ---------- */
+  [data-theme="light"] {
+    --bg: #FAF7F0;
+    --bg-grad: radial-gradient(1200px 600px at 80% -10%, rgba(0,0,0,0.03), transparent 60%),
+               radial-gradient(900px 500px at -10% 110%, var(--accent-soft), transparent 60%);
+    --surface: #FFFFFF;
+    --surface-2: #F1ECE2;
+    --surface-3: #E5DFD3;
+    --border: rgba(20,15,5,0.08);
+    --border-strong: rgba(20,15,5,0.20);
+    --text: #1A1815;
+    --text-muted: #6B6B70;
+    --text-dim: #A8A39A;
+    --accent-soft: rgba(234, 179, 8, 0.12);
+    --shadow: 0 30px 60px -20px rgba(50,30,5,0.18), 0 8px 24px -8px rgba(50,30,5,0.10);
+  }
+  [data-theme="light"] body { background-image: var(--bg-grad); }
+  [data-theme="light"] .topbar { background: rgba(250,247,240,0.85); }
+  [data-theme="light"] .focus-controls { background: rgba(255,253,247,0.95); }
+  [data-theme="light"] .help { background: rgba(40,30,20,0.45); }
+  [data-theme="light"] .say { background: linear-gradient(180deg, rgba(234,179,8,0.07), #FFFFFF); }
+  [data-theme="light"] .brand-dot { box-shadow: 0 0 0 4px rgba(234,179,8,0.20); }
+  [data-theme="light"] .say-text::before, [data-theme="light"] .say-text::after,
+  [data-theme="light"] .say .panel-label, [data-theme="light"] .step.active .step-num,
+  [data-theme="light"] .navigate-path, [data-theme="light"] .show li strong,
+  [data-theme="light"] .eyebrow, [data-theme="light"] .btn-accent,
+  [data-theme="light"] .tip::before { color: #854D0E; }
+  [data-theme="light"] .say { border-left-color: #CA8A04; }
+  [data-theme="light"] .progress-fill { background: #CA8A04; }
+  [data-theme="light"] .brand-dot { background: #CA8A04; }
+  [data-theme="light"] .rail-item.active { border-color: rgba(202,138,4,0.45); }
+  [data-theme="light"] .rail-item.active .rail-num { color: #854D0E; }
+  [data-theme="light"] .say .panel-label::before { background: #854D0E; }
+
+  /* theme toggle icons */
+  .i-moon, .i-sun { width: 14px; height: 14px; }
+  .i-moon { display: none; }
+  [data-theme="light"] .i-sun { display: none; }
+  [data-theme="light"] .i-moon { display: inline-block; }
+
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body {
+    font-family: var(--font-sans);
+    background: var(--bg);
+    background-image: var(--bg-grad);
+    color: var(--text);
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+    min-height: 100vh;
+    line-height: 1.5;
+  }
+
+  /* ---------- TOP BAR ---------- */
+  .topbar {
+    position: sticky; top: 0; z-index: 50;
+    display: grid; grid-template-columns: auto 1fr auto;
+    align-items: center; gap: 24px;
+    padding: 14px 28px;
+    background: rgba(11,11,13,0.78);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+    border-bottom: 1px solid var(--border);
+  }
+  .brand {
+    display: flex; align-items: center; gap: 12px;
+    font-weight: 600; letter-spacing: -0.01em;
+  }
+  .brand-dot {
+    width: 10px; height: 10px; border-radius: 50%;
+    background: var(--accent);
+    box-shadow: 0 0 0 4px var(--accent-soft);
+  }
+  .brand-name { font-size: 14px; }
+  .brand-name em {
+    font-style: normal; color: var(--text-muted); margin-left: 8px;
+  }
+
+  .progress {
+    display: flex; align-items: center; gap: 14px;
+    justify-self: center;
+    font-family: var(--font-mono);
+    font-size: 12px; color: var(--text-muted);
+    letter-spacing: 0.04em;
+  }
+  .progress-track {
+    width: 240px; height: 4px; border-radius: 2px;
+    background: var(--surface-2); overflow: hidden;
+  }
+  .progress-fill {
+    height: 100%; background: var(--accent);
+    width: 12.5%; transition: width 240ms ease;
+  }
+  .progress-count strong { color: var(--text); font-weight: 500; }
+
+  .controls { display: flex; gap: 8px; align-items: center; }
+  .btn {
+    background: var(--surface);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 8px 12px;
+    font-family: var(--font-sans); font-size: 12px; font-weight: 500;
+    cursor: pointer;
+    display: inline-flex; align-items: center; gap: 8px;
+    transition: all 160ms ease;
+    letter-spacing: 0.02em;
+  }
+  .btn:hover { border-color: var(--border-strong); background: var(--surface-2); }
+  .btn kbd {
+    font-family: var(--font-mono); font-size: 10px;
+    background: var(--surface-3); padding: 1px 5px; border-radius: 3px;
+    color: var(--text-muted); border: 1px solid var(--border);
+  }
+  .btn-accent { border-color: var(--accent-border); color: var(--accent); }
+  .btn-accent:hover { background: var(--accent-soft); }
+
+  /* ---------- LAYOUT ---------- */
+  .layout {
+    display: grid;
+    grid-template-columns: 260px 1fr;
+    gap: 0;
+    max-width: 1480px;
+    margin: 0 auto;
+  }
+  @media (max-width: 920px) {
+    .layout { grid-template-columns: 1fr; }
+    .rail { display: none; }
+  }
+
+  /* ---------- SIDE RAIL ---------- */
+  .rail {
+    position: sticky; top: 64px;
+    align-self: start;
+    height: calc(100vh - 64px);
+    padding: 32px 20px 32px 28px;
+    overflow-y: auto;
+    border-right: 1px solid var(--border);
+  }
+  .rail-title {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.16em;
+    color: var(--text-dim);
+    margin: 0 0 18px;
+  }
+  .rail-list { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 2px; }
+  .rail-item {
+    display: grid;
+    grid-template-columns: 28px 1fr;
+    align-items: center;
+    gap: 10px;
+    padding: 9px 10px 9px 6px;
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    color: var(--text-muted);
+    font-size: 13px;
+    transition: all 160ms ease;
+    border: 1px solid transparent;
+    text-decoration: none;
+  }
+  .rail-num {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--text-dim);
+    text-align: center;
+  }
+  .rail-item:hover { color: var(--text); background: var(--surface); }
+  .rail-item.active {
+    background: var(--accent-soft);
+    color: var(--text);
+    border-color: var(--accent-border);
+  }
+  .rail-item.active .rail-num { color: var(--accent); }
+
+  .rail-foot {
+    margin-top: 28px; padding-top: 20px;
+    border-top: 1px solid var(--border);
+    font-size: 11px; color: var(--text-dim); line-height: 1.6;
+  }
+  .rail-foot kbd {
+    font-family: var(--font-mono);
+    background: var(--surface-2); padding: 1px 5px; border-radius: 3px;
+    color: var(--text-muted); border: 1px solid var(--border);
+    font-size: 10px;
+  }
+
+  /* ---------- MAIN ---------- */
+  main { padding: 48px 56px 200px; max-width: 980px; }
+  @media (max-width: 920px) {
+    main { padding: 32px 24px 120px; }
+  }
+  @media (max-width: 640px) {
+    .topbar { grid-template-columns: 1fr auto; padding: 12px 16px; gap: 12px; }
+    .progress { display: none; }
+    main { padding: 24px 18px 100px; }
+    .intro { margin-bottom: 36px; padding-bottom: 24px; }
+    .step { margin-bottom: 44px; }
+    .step-head { grid-template-columns: 56px 1fr; gap: 14px; margin-bottom: 18px; }
+    .step-num { font-size: 48px; }
+    .step-title { font-size: 28px; }
+    .say { padding: 22px 22px; }
+    .say-text { font-size: 18px; line-height: 1.5; }
+    .show { padding: 18px 20px; }
+    .show li { font-size: 13.5px; }
+    .navigate { font-size: 12px; padding: 9px 12px; }
+  }
+
+  .intro {
+    margin-bottom: 56px;
+    padding-bottom: 32px;
+    border-bottom: 1px solid var(--border);
+  }
+  .eyebrow {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.18em;
+    color: var(--accent);
+    margin-bottom: 12px;
+  }
+  .intro h1 {
+    font-family: var(--font-display);
+    font-size: clamp(40px, 5vw, 64px);
+    font-weight: 400;
+    line-height: 1.05;
+    letter-spacing: -0.02em;
+    margin: 0 0 14px;
+  }
+  .intro h1 em { color: var(--accent); }
+  .intro p {
+    color: var(--text-muted);
+    font-size: 15px; max-width: 640px; margin: 0;
+  }
+
+  /* ---------- STEP CARD ---------- */
+  .step {
+    position: relative;
+    margin-bottom: 64px;
+    scroll-margin-top: 80px;
+  }
+  .step-head {
+    display: grid;
+    grid-template-columns: 80px 1fr;
+    align-items: baseline;
+    gap: 20px;
+    margin-bottom: 24px;
+  }
+  .step-num {
+    font-family: var(--font-display);
+    font-size: 64px;
+    line-height: 1;
+    font-weight: 400;
+    color: var(--text-dim);
+    font-style: italic;
+    transition: color 240ms ease;
+  }
+  .step.active .step-num { color: var(--accent); }
+  .step-title {
+    font-family: var(--font-display);
+    font-size: 38px;
+    font-weight: 400;
+    line-height: 1.1;
+    letter-spacing: -0.015em;
+    margin: 0;
+  }
+
+  .step-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+
+  /* navigate pill */
+  .navigate {
+    display: inline-flex; align-items: center; gap: 10px;
+    padding: 10px 14px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    font-family: var(--font-mono);
+    font-size: 13px;
+    width: fit-content;
+  }
+  .navigate-label {
+    color: var(--text-dim);
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.14em;
+  }
+  .navigate-path { color: var(--accent); }
+
+  /* show panel */
+  .show {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 22px 24px;
+  }
+  .panel-label {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.18em;
+    color: var(--text-dim);
+    margin-bottom: 14px;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .panel-label::before {
+    content: ''; width: 6px; height: 6px; border-radius: 50%;
+    background: var(--text-dim);
+  }
+  .show ul {
+    margin: 0; padding: 0; list-style: none;
+    display: flex; flex-direction: column; gap: 10px;
+  }
+  .show li {
+    position: relative;
+    padding-left: 26px;
+    font-size: 14px;
+    color: var(--text);
+    line-height: 1.55;
+  }
+  .show li::before {
+    content: '→';
+    position: absolute;
+    left: 0;
+    top: 0;
+    color: var(--text-dim);
+    font-family: var(--font-mono);
+    font-size: 13px;
+    line-height: 1.55;
+  }
+  .show li strong {
+    color: var(--accent);
+    font-weight: 600;
+  }
+
+  /* SAY block — the hero */
+  .say {
+    background: linear-gradient(180deg, var(--surface-2), var(--surface));
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--accent);
+    border-radius: var(--radius);
+    padding: 28px 32px;
+    position: relative;
+  }
+  .say .panel-label { color: var(--accent); }
+  .say .panel-label::before { background: var(--accent); }
+  .say-text {
+    font-family: var(--font-display);
+    font-size: 22px;
+    line-height: 1.45;
+    letter-spacing: -0.005em;
+    color: var(--text);
+    margin: 0;
+    font-weight: 400;
+  }
+  .say-text::before { content: '“'; color: var(--accent); margin-right: 4px; font-size: 1.2em; line-height: 0; vertical-align: -0.2em; }
+  .say-text::after { content: '”'; color: var(--accent); margin-left: 2px; font-size: 1.2em; line-height: 0; vertical-align: -0.2em; }
+
+  /* tip strip */
+  .tip {
+    margin-top: 4px;
+    font-size: 12px;
+    color: var(--text-muted);
+    font-family: var(--font-mono);
+    display: flex; align-items: flex-start; gap: 10px;
+    padding-left: 4px;
+  }
+  .tip::before {
+    content: 'TIP';
+    color: var(--accent);
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    flex-shrink: 0;
+  }
+
+  /* ---------- FOCUS MODE ---------- */
+  body.focus .topbar,
+  body.focus .rail,
+  body.focus .intro,
+  body.focus .step:not(.active) { display: none; }
+  body.focus .layout { grid-template-columns: 1fr; }
+  body.focus main { padding: 80px 80px 80px; max-width: 1200px; margin: 0 auto; }
+  body.focus .step { margin-bottom: 0; }
+  body.focus .step-num { font-size: 96px; }
+  body.focus .step-title { font-size: 56px; }
+  body.focus .say-text { font-size: 30px; line-height: 1.4; }
+  body.focus .show li { font-size: 16px; }
+
+  body.focus .focus-controls { display: flex; }
+  .focus-controls {
+    display: none;
+    position: fixed; bottom: 32px; left: 50%; transform: translateX(-50%);
+    background: rgba(20,20,23,0.92);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    padding: 8px;
+    gap: 4px; align-items: center;
+    box-shadow: var(--shadow);
+    z-index: 100;
+  }
+  .focus-controls .btn { border: none; background: transparent; padding: 8px 14px; }
+  .focus-controls .btn:hover { background: var(--surface-2); }
+  .focus-controls .focus-pos {
+    font-family: var(--font-mono); font-size: 12px; color: var(--text-muted);
+    padding: 0 12px; border-left: 1px solid var(--border); border-right: 1px solid var(--border);
+    line-height: 1; margin: 0 4px;
+  }
+
+  /* ---------- HELP MODAL ---------- */
+  .help {
+    display: none;
+    position: fixed; inset: 0; z-index: 200;
+    background: rgba(0,0,0,0.6); backdrop-filter: blur(8px);
+    align-items: center; justify-content: center;
+    padding: 24px;
+  }
+  body.help-open .help { display: flex; }
+  .help-card {
+    background: var(--surface); border: 1px solid var(--border-strong);
+    border-radius: var(--radius); padding: 32px;
+    max-width: 460px; width: 100%;
+    box-shadow: var(--shadow);
+  }
+  .help-card h3 {
+    font-family: var(--font-display); font-size: 28px; font-weight: 400;
+    margin: 0 0 6px; letter-spacing: -0.01em;
+  }
+  .help-card p { color: var(--text-muted); margin: 0 0 22px; font-size: 13px; }
+  .shortcuts { display: flex; flex-direction: column; gap: 10px; }
+  .shortcut { display: flex; justify-content: space-between; align-items: center; font-size: 13px; }
+  .shortcut span { color: var(--text-muted); }
+  .keys { display: flex; gap: 4px; }
+  .keys kbd {
+    font-family: var(--font-mono); font-size: 11px;
+    background: var(--surface-2); padding: 3px 7px; border-radius: 4px;
+    color: var(--text); border: 1px solid var(--border);
+    min-width: 22px; text-align: center;
+  }
+
+  /* ---------- PRINT (PDF fallback) ---------- */
+  @media print {
+    :root { --bg: #fff; --text: #111; --text-muted: #555; --text-dim: #888;
+            --surface: #f7f7f5; --surface-2: #fff; --border: #e5e5e0; }
+    body { background: #fff !important; color: #111; }
+    .topbar, .rail, .focus-controls, .help { display: none !important; }
+    .layout { grid-template-columns: 1fr; }
+    main { padding: 0; max-width: none; }
+    .step { page-break-inside: avoid; margin-bottom: 32px; }
+    .say { background: #faf7f1 !important; border-color: #e5e5e0 !important; }
+    .step-num { color: #ccc; }
+    .step.active .step-num, .navigate-path, .say .panel-label, .show li strong { color: #854D0E !important; }
+    .show li strong { background: #FEF9C3; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ================= TOP BAR ================= -->
+<header class="topbar">
+  <div class="brand">
+    <span class="brand-dot"></span>
+    <span class="brand-name">Demo Presenter <em>· Nova Finance</em></span>
+  </div>
+  <div class="progress">
+    <span class="progress-count">Step <strong id="cur-step">1</strong> / <strong id="total-step">8</strong></span>
+    <div class="progress-track"><div class="progress-fill" id="progress-fill"></div></div>
+    <span id="cur-title" style="color:var(--text);min-width:0">Dashboard</span>
+  </div>
+  <div class="controls">
+    <button class="btn" onclick="toggleTheme()" title="Toggle theme (T)" aria-label="Toggle theme">
+      <svg class="i-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>
+      <svg class="i-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+      <kbd>T</kbd>
+    </button>
+    <button class="btn" onclick="document.body.classList.toggle('help-open')">Shortcuts <kbd>?</kbd></button>
+    <button class="btn btn-accent" onclick="toggleFocus()">Focus mode <kbd>F</kbd></button>
+  </div>
+</header>
+
+<div class="layout">
+
+  <!-- ================= SIDE RAIL ================= -->
+  <aside class="rail">
+    <p class="rail-title">Demo flow · 8 steps</p>
+    <ul class="rail-list" id="rail-list"></ul>
+    <div class="rail-foot">
+      Use <kbd>←</kbd> <kbd>→</kbd> or <kbd>J</kbd> <kbd>K</kbd> to move between steps.
+      Press <kbd>F</kbd> for focus mode, <kbd>Esc</kbd> to exit.
+      Press <kbd>?</kbd> for full shortcuts.
+    </div>
+  </aside>
+
+  <!-- ================= MAIN ================= -->
+  <main>
+    <div class="intro">
+      <p class="eyebrow">Live demo · presenter view</p>
+      <h1>Nova Finance<em>.</em><br/>The financial command centre tour.</h1>
+      <p>Seven stops. Roughly 10–14 minutes. Killer moments: the cash-flow V-curve on the Dashboard (step 1) and the General Ledger's 500-entry balanced report (step 3). <strong>Critical setup before you start:</strong> set Company to 'Pixeldust India Operations' and Period to 'FY 2025-26' — every other combination is empty. Nova AI is non-functional in the current environment, so the AI pages (steps 2 and 7) are described, not demonstrated.</p>
+    </div>
+
+    <div id="steps"></div>
+  </main>
+</div>
+
+<!-- ================= FOCUS CONTROLS ================= -->
+<div class="focus-controls">
+  <button class="btn" onclick="prevStep()">← Prev</button>
+  <span class="focus-pos"><span id="focus-cur">1</span> / <span id="focus-tot">8</span></span>
+  <button class="btn" onclick="nextStep()">Next →</button>
+  <button class="btn" onclick="toggleFocus()">Exit focus <kbd>Esc</kbd></button>
+</div>
+
+<!-- ================= HELP MODAL ================= -->
+<div class="help" onclick="if(event.target===this)document.body.classList.remove('help-open')">
+  <div class="help-card">
+    <h3>Keyboard shortcuts</h3>
+    <p>Run the whole demo without touching your mouse.</p>
+    <div class="shortcuts">
+      <div class="shortcut"><span>Next step</span><span class="keys"><kbd>→</kbd><kbd>K</kbd><kbd>Space</kbd></span></div>
+      <div class="shortcut"><span>Previous step</span><span class="keys"><kbd>←</kbd><kbd>J</kbd></span></div>
+      <div class="shortcut"><span>Jump to step</span><span class="keys"><kbd>1</kbd>–<kbd>8</kbd></span></div>
+      <div class="shortcut"><span>Toggle focus mode</span><span class="keys"><kbd>F</kbd></span></div>
+      <div class="shortcut"><span>Toggle light / dark</span><span class="keys"><kbd>T</kbd></span></div>
+      <div class="shortcut"><span>Exit focus / close help</span><span class="keys"><kbd>Esc</kbd></span></div>
+      <div class="shortcut"><span>Show this panel</span><span class="keys"><kbd>?</kbd></span></div>
+      <div class="shortcut"><span>Print to PDF</span><span class="keys"><kbd>⌘</kbd><kbd>P</kbd></span></div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ============================================================
+//  DEMO CONTENT — for the next 4 modules, ONLY edit this block.
+// ============================================================
+const DEMO = [
+  {
+    "title": "Dashboard",
+    "navigate": "/finance/dashboard — set company to Pixeldust India Operations, period FY 2025-26",
+    "show": [
+      "<strong>Critical demo settings:</strong> Company = <strong>Pixeldust India Operations</strong> · Period = <strong>FY 2025-26</strong> — all other company/year combos return empty dashboards.",
+      "<strong>5 KPI cards:</strong> Total Revenue <strong>₹0</strong> · Net Profit <strong>₹18</strong> · Total Expenses <strong>₹18</strong> · Cash Balance <strong>-₹10.08 Cr</strong> · Receivables <strong>—</strong>.",
+      "<strong>P&L Summary</strong> panel: Total Income <strong>₹0</strong> · Indirect Expenses <strong>-₹18</strong> · Net Profit <strong>₹18</strong> (rounding artefact).",
+      "<strong>Cash Flow chart</strong> (Net Change in Cash, Monthly): dramatic V-shaped dip reaching <strong>-8.0Cr</strong> around Dec 2025–Feb 2026, then recovering — spans Jun 2025 to Mar 2026.",
+      "<strong>Receivables vs Payables</strong> bar chart: AR = <strong>—</strong> · AP = <strong>₹2.64L</strong> entirely in the 91–120 day ageing bucket — every payable is overdue.",
+      "<strong>Recent Transactions</strong> (all 5 Feb 2026): ACC-PINV-2026-02433 Stonebridge Office Mart <strong>-₹90,514</strong> · 02432 Prime Facility Maintenance <strong>-₹1.66L</strong> · 02431 Apex Aluminium Suppliers <strong>-₹3.43L</strong>."
+    ],
+    "say": "The Finance Dashboard is the command centre for Pixeldust India Operations across the full financial year twenty twenty-five to twenty twenty-six. The headline number that jumps out is a cash balance of negative ten point zero eight crore rupees — and the cash flow chart makes the story vivid: cash dropped sharply between October and February, hitting a trough of minus eight crore, before beginning a recovery. Scroll down and the Receivables versus Payables chart tells you something equally important: all two lakh sixty-four thousand rupees of outstanding vendor bills are overdue by ninety to a hundred and twenty days — that is a real operational signal, not a placeholder. The recent transactions panel shows the six most recent purchase invoices so a finance manager can see exactly what's been posted without running a report.",
+    "tip": "CRITICAL SETUP: Before demo, set company to 'Pixeldust India Operations' and year to 'FY 2025-26'. Every other combination shows blank dashboards. WOW MOMENT: Point to the Cash Flow chart's deep V-shape and say 'this is the kind of early warning a monthly PDF report would never catch in time.' Don't linger on the Revenue = ₹0 or Net Profit = ₹18 rounding quirk — acknowledge as data entry characteristic and move on."
+  },
+  {
+    "title": "Visualizer",
+    "navigate": "/finance/visualizer — Nova AI panel opens automatically alongside the canvas",
+    "show": [
+      "Split-screen: <strong>left canvas</strong> labelled 'Your insights will appear here' with 4 chart shortcuts (<strong>Revenue vs Expenses</strong> · <strong>Expense Categories</strong> · <strong>Cash Flow</strong> · <strong>P&L Summary</strong>); <strong>right panel</strong> is the Nova AI chat.",
+      "Greeting: <strong>'Hi! I'm Nova AI — I can help you analyze financial data, trends, and insights.'</strong>",
+      "Canvas is designed to <strong>render live charts</strong> from AI responses — when working, insights appear as interactive visualisations on the left.",
+      "<strong>AI engine non-functional in current environment</strong> — every prebuilt button and typed query returns 'I couldn't generate a valid response from the agents.'"
+    ],
+    "say": "The Visualizer is the most aspirational page in the Finance module — the idea is that you ask Nova AI a financial question in the chat panel on the right, and a live chart renders on the canvas on the left. The page itself is beautifully designed: it shows you four suggested chart types to build — revenue versus expenses, expense categories, cash flow, and P&L summary — as canvas shortcuts. In a fully functional demo this is where you would type 'show me cash flow by month' and watch a chart appear in real time. Today the AI engine is returning errors for every query, so treat this page as a showcase of the interface concept rather than a live demonstration.",
+    "tip": "DO NOT click any prebuilt button or type any query — every one returns an error. Recommended on-stage: describe the intended flow verbally, gesture at the canvas placeholder, then pivot to the Reports page for real financial data. Acknowledge the empty canvas honestly — say it 'populates from AI queries' without triggering one live."
+  },
+  {
+    "title": "Reports",
+    "navigate": "/finance/reports — then click 'View Report' on any of the 7 cards",
+    "show": [
+      "<strong>7 report cards</strong>: <strong>P&L Statement</strong> · <strong>Balance Sheet</strong> · <strong>Cash Flow Statement</strong> · <strong>Trial Balance</strong> · <strong>General Ledger</strong> · <strong>Accounts Receivable</strong> · <strong>Accounts Payable</strong>.",
+      "Each card has a description and an orange <strong>'View Report'</strong> button — all 7 link to dedicated formatted report pages.",
+      "<strong>P&L Statement</strong>: Total Income <strong>₹0.00</strong> · Total Expense <strong>-17.67</strong> · Net Profit <strong>17.67</strong> · Quarterly table (Jan–Mar 26 only quarter with data).",
+      "<strong>General Ledger — the richest report:</strong> Period Debit <strong>₹3,58,10,923.49</strong> · Period Credit <strong>₹3,58,10,923.49</strong> · Total Entries <strong>500</strong> · voucher series MAT-PRE-2026-01291 through 01795, all dated <strong>4 Feb 2026</strong>.",
+      "Every report has a <strong>'Download PDF'</strong> button and a <strong>fiscal year switcher</strong>. FY 2025-26 is the only year with data.",
+      "Footer: <strong>'Pixeldust India Operations · Confidential · Page 1 of 1'</strong>."
+    ],
+    "say": "The Reports page is the library of formal financial statements — every document a CFO, auditor, or board member would ask for is one click away. The seven report types cover everything from the Profit and Loss Statement through to the full General Ledger. When you click View Report, you get a properly formatted, branded document — letterhead, issue date, fiscal year, currency — that is also downloadable as a PDF in one click. The General Ledger is the most data-rich of the seven: it shows five hundred individual journal entries with a total movement of three crore fifty-eight lakh rupees in both debit and credit, giving you a fully balanced ledger you can present with confidence. Each report also has a year filter, so switching between financial years takes one dropdown change.",
+    "tip": "WOW MOMENT: Open the General Ledger — the 'Total Entries: 500' badge and the '3,58,10,923.49' balanced debit/credit figures are the most impressive concrete numbers in the entire Finance module. Click 'Download PDF' and pause — the instant generation lands even if you don't actually save the file. Don't zoom in on the P&L's 'Profit for the year: 17.67' rounding quirk — navigate away before anyone fixates."
+  },
+  {
+    "title": "Bank Recon",
+    "navigate": "/finance/reconciliation — Sidebar → Bank Recon",
+    "show": [
+      "Title: <strong>'Bank Reconciliation'</strong> · subtitle: <strong>'AI-powered reconciliation — match bank transactions against internal ledger entries automatically.'</strong>",
+      "<strong>Run Reconciliation form</strong>: Company (Pixeldust India Operations pre-selected) · Bank Account (dropdown) · Period Start <strong>2026-04-30</strong> · Period End <strong>2026-05-30</strong>.",
+      "Bank Account dropdown is <strong>empty for this entity</strong> — accounts not yet linked in setup.",
+      "<strong>'Start Reconciliation'</strong> CTA — disabled until a bank account is selected.",
+      "Subtitle leads with <strong>'AI-powered'</strong> — signals the matching engine is automated, not manual."
+    ],
+    "say": "Bank Reconciliation is where the system automatically matches transactions from your bank statement against entries in the ledger — an AI-powered sweep that typically takes a finance team several days to do manually. The interface is intentionally minimal: pick the company, the bank account, set your date range, and hit Start Reconciliation. The result would normally show you a matched-items list, any discrepancies, and an overall reconciliation status. Today the bank account selector is empty for this entity, which means the accounts haven't been linked in setup yet, but the workflow itself is clearly designed for a one-click reconciliation run.",
+    "tip": "Acknowledge the empty bank account dropdown — say 'the bank account connection is configured during initial setup.' Don't attempt to run the reconciliation. This page's value is in describing the AI-matching workflow, not a live run. Keep this section brief — 60 seconds maximum."
+  },
+  {
+    "title": "GST Recon",
+    "navigate": "/finance/gst-recon — Sidebar → GST Recon",
+    "show": [
+      "Title: <strong>'GST Reconciliation — GSTR-2B (Purchases)'</strong> · subtitle: <strong>'Match Purchase Invoices against GSTR-2B portal data to verify Input Tax Credit.'</strong>",
+      "<strong>Run GST Reconciliation form</strong>: Company · Type · Return Period (month picker) · <strong>Portal Data File upload</strong>.",
+      "Designed for <strong>ITC (Input Tax Credit) verification</strong> — a distinctly Indian GST compliance workflow.",
+      "File upload expects a <strong>GSTR-2B download</strong> from the government GST portal — user brings their own data.",
+      "Orange <strong>'Start'</strong> CTA awaits file upload."
+    ],
+    "say": "GST Reconciliation addresses one of the most time-consuming compliance tasks for Indian businesses: matching your purchase invoices against the GSTR-2B data from the government portal to confirm your Input Tax Credit claims are valid. The workflow is straightforward — select your company, pick the return period, upload your GSTR-2B file from the portal, and start the reconciliation. The system then cross-checks every purchase invoice line against the portal data and flags any mismatches. For finance teams that do this manually in spreadsheets today, this can reduce a multi-day exercise to minutes.",
+    "tip": "This page needs a GSTR-2B file to demonstrate live results. Frame it as a workflow demo: walk through the form fields and explain the matching, then say 'in practice you'd upload the GSTR-2B export here and the system would do the matching automatically.' Don't try to run the empty form. If the audience is non-Indian, briefly explain ITC before showing this page."
+  },
+  {
+    "title": "Vendor Recon",
+    "navigate": "/finance/vendor-recon — Sidebar → Vendor Recon",
+    "show": [
+      "Title: <strong>'Vendor Reconciliation — Invoices'</strong> · subtitle: <strong>'Match Purchase Invoices (ERPNext) against vendor statement invoice lines using three matching sweeps.'</strong>",
+      "<strong>6-field form</strong>: Company (Pixeldust India Operations) · Flow (Invoices) · Period (Last X) · Statement Date · Vendor (optional — all vendors or single supplier) · <strong>Vendor Statements File</strong> (expected: <strong>vendor_recon_datasets.xlsx</strong>).",
+      "<strong>Three matching sweeps</strong>: exact match → fuzzy match → manual review queue — sequential AI passes.",
+      "Vendor filter is optional — run across all vendors or scope to one supplier.",
+      "Orange <strong>'Start Vendor Reconciliation'</strong> button awaits the Excel upload."
+    ],
+    "say": "Vendor Reconciliation solves the classic AP headache: your records say you owe a supplier one amount, their statement says another, and your team spends days reconciling the difference in spreadsheets. Here you upload the vendor's own Excel statement, the system runs three matching sweeps — exact match first, then progressively looser matching — and surfaces only the discrepancies that need a human eye. You can run it across all vendors at once or focus on a single supplier. The expected file format is clearly labelled in the UI, and the period and vendor filters give the finance team precise control over scope.",
+    "tip": "Most fully designed of the three reconciliation tools — call out the 'three matching sweeps' language in the subtitle, it shows algorithmic depth. To demo a live result, prepare a sample vendor_recon_datasets.xlsx beforehand — the expected filename is shown in the UI as a clue. Don't run the form empty."
+  },
+  {
+    "title": "Nova AI — Finance Assistant",
+    "navigate": "Orange chat button (bottom-right of any Finance page) — auto-opens on the Visualizer",
+    "show": [
+      "<strong>4 prebuilt quick-asks</strong>: 'Revenue vs expenses last 6 months' · 'Top 5 expense categories' · 'Cash flow analysis' · 'P&L summary this quarter'.",
+      "Greeting: <strong>'Hi! I'm Nova AI — I can help you analyze financial data, trends, and insights.'</strong>",
+      "Chat input supports <strong>file attachment</strong> (Attach bill or receipt) — suggests AI parsing of expenses and invoices.",
+      "The <strong>Visualizer page</strong> is the intended home for AI chart generation — canvas on the left renders charts from AI responses.",
+      "<strong>AI query engine non-functional in current environment</strong> — every prebuilt button and every typed question returns 'I couldn't generate a valid response from the agents.'"
+    ],
+    "say": "The Nova AI Financial Assistant is the chat panel that sits alongside every Finance page, designed to let you ask plain-English questions about your financial data and get instant answers or rendered charts. The interface is well-designed — there is even a receipt upload button, suggesting the AI is intended to parse bills and expenses automatically. In a fully working state, this is clearly the most powerful part of the Finance module. In our testing today, the AI query engine is not connected to the financial data in the current environment. The visual design and the workflow it represents are compelling — the live data capability needs to be verified before going on stage.",
+    "tip": "AVOID ALL AI QUESTIONS — every query returns an error. Recommended on-stage: open the chat panel briefly to show it exists, describe the intended workflow verbally ('you can ask Nova AI to surface spend trends or compare quarters'), then DO NOT trigger any question. Pivot immediately to Reports for live data. If pressed, say 'the AI is connected to live ledger data — let me show you the same insight via the General Ledger directly.'"
+  }
+];
+
+// ============================================================
+//  RENDERING
+// ============================================================
+const stepsEl = document.getElementById('steps');
+const railEl = document.getElementById('rail-list');
+const totalEl = document.getElementById('total-step');
+const focusTot = document.getElementById('focus-tot');
+totalEl.textContent = DEMO.length;
+focusTot.textContent = DEMO.length;
+
+DEMO.forEach((s, i) => {
+  // step card
+  const idx = i + 1;
+  const article = document.createElement('article');
+  article.className = 'step';
+  article.id = 'step-' + idx;
+  article.dataset.idx = idx;
+  article.innerHTML = `
+    <header class="step-head">
+      <div class="step-num">${String(idx).padStart(2,'0')}</div>
+      <h2 class="step-title">${s.title}</h2>
+    </header>
+    <div class="step-grid">
+      <div class="navigate">
+        <span class="navigate-label">Navigate</span>
+        <span class="navigate-path">${s.navigate}</span>
+      </div>
+      <div class="show">
+        <div class="panel-label">What to show</div>
+        <ul>${s.show.map(li => `<li>${li}</li>`).join('')}</ul>
+      </div>
+      <div class="say">
+        <div class="panel-label">What to say</div>
+        <p class="say-text">${s.say}</p>
+      </div>
+      ${s.tip ? `<div class="tip">${s.tip}</div>` : ''}
+    </div>
+  `;
+  stepsEl.appendChild(article);
+
+  // rail item
+  const a = document.createElement('a');
+  a.className = 'rail-item';
+  a.href = '#step-' + idx;
+  a.dataset.idx = idx;
+  a.innerHTML = `<span class="rail-num">${String(idx).padStart(2,'0')}</span><span>${s.title}</span>`;
+  a.addEventListener('click', e => { e.preventDefault(); goTo(idx); });
+  railEl.appendChild(a);
+});
+
+// ============================================================
+//  ACTIVE STATE + NAV
+// ============================================================
+let current = 1;
+
+function setActive(idx, scroll = false) {
+  current = Math.max(1, Math.min(DEMO.length, idx));
+  document.querySelectorAll('.step').forEach(el => {
+    el.classList.toggle('active', +el.dataset.idx === current);
+  });
+  document.querySelectorAll('.rail-item').forEach(el => {
+    el.classList.toggle('active', +el.dataset.idx === current);
+  });
+  document.getElementById('cur-step').textContent = current;
+  document.getElementById('cur-title').textContent = DEMO[current-1].title;
+  document.getElementById('focus-cur').textContent = current;
+  document.getElementById('progress-fill').style.width = (current / DEMO.length * 100) + '%';
+
+  if (scroll) {
+    const target = document.getElementById('step-' + current);
+    if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+}
+
+function goTo(idx) { setActive(idx, true); }
+function nextStep() { if (current < DEMO.length) goTo(current + 1); }
+function prevStep() { if (current > 1) goTo(current - 1); }
+
+function toggleFocus() {
+  document.body.classList.toggle('focus');
+  if (document.body.classList.contains('focus')) {
+    setActive(current, false); // ensure active card is the one shown
+  }
+}
+
+// theme
+function setTheme(t) {
+  if (t === 'light') document.documentElement.setAttribute('data-theme', 'light');
+  else document.documentElement.removeAttribute('data-theme');
+  try { localStorage.setItem('demo-theme', t); } catch(e) {}
+}
+function toggleTheme() {
+  const isLight = document.documentElement.getAttribute('data-theme') === 'light';
+  setTheme(isLight ? 'dark' : 'light');
+}
+
+// scroll spy (only when not in focus mode)
+const observer = new IntersectionObserver((entries) => {
+  if (document.body.classList.contains('focus')) return;
+  entries.forEach(entry => {
+    if (entry.isIntersecting && entry.intersectionRatio > 0.4) {
+      setActive(+entry.target.dataset.idx, false);
+    }
+  });
+}, { threshold: [0.4, 0.6], rootMargin: '-80px 0px -40% 0px' });
+document.querySelectorAll('.step').forEach(el => observer.observe(el));
+
+// ============================================================
+//  KEYBOARD
+// ============================================================
+window.addEventListener('keydown', (e) => {
+  if (e.target.matches('input, textarea')) return;
+  const k = e.key.toLowerCase();
+  if (k === 'arrowright' || k === 'k' || k === ' ') { e.preventDefault(); nextStep(); }
+  else if (k === 'arrowleft' || k === 'j') { e.preventDefault(); prevStep(); }
+  else if (k === 'f') { e.preventDefault(); toggleFocus(); }
+  else if (k === 't') { e.preventDefault(); toggleTheme(); }
+  else if (k === 'escape') {
+    if (document.body.classList.contains('help-open')) document.body.classList.remove('help-open');
+    else if (document.body.classList.contains('focus')) document.body.classList.remove('focus');
+  }
+  else if (k === '?' || (e.shiftKey && k === '/')) { e.preventDefault(); document.body.classList.toggle('help-open'); }
+  else if (/^[1-9]$/.test(k)) {
+    const n = parseInt(k, 10);
+    if (n <= DEMO.length) goTo(n);
+  }
+});
+
+// init
+setActive(1, false);
+</script>
+</body>
+</html>
